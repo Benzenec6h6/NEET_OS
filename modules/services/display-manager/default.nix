@@ -76,6 +76,14 @@ with lib; let
     session   required    ${pkgs.pam}/lib/security/pam_env.so
     session   optional    ${pkgs.pam}/lib/security/pam_loginuid.so
     session   required    ${pkgs.pam}/lib/security/pam_unix.so
+    auth     optional  ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+    account  include   system-login
+    session  include   system-login
+
+    # auto_start を付けずに検証する
+    session  optional  ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+    password optional  ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+
     ${optionalString config.services.sessiond.enable
       "session   optional    ${config.services.sessiond.package}/lib/security/pam_sessiond.so"}
   '';

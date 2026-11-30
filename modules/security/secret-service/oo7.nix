@@ -39,6 +39,12 @@ in {
         default = true;
         description = "Whether to run oo7-daemon with security wrappers (cap_ipc_lock).";
       };
+
+      pamPackage = mkOption {
+        type = types.package;
+        default = pkgs.oo7-pam;
+        description = "The package providing pam_oo7.so.";
+      };
     };
 
     # ─── ユーザーごとの設定・s6 サービス ───
