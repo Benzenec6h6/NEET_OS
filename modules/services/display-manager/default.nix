@@ -70,20 +70,25 @@ with lib; let
   };
 
   pamText = ''
+    # ─── Auth スタック ───
+    # pam_unix で認証し、pam_oo7 がそのパスワードを横取り（stash）する
     auth      required    ${pkgs.pam}/lib/security/pam_unix.so nullok
+    auth      optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+
+    # ─── Account スタック ───
     account   required    ${pkgs.pam}/lib/security/pam_unix.so
+
+    # ─── Password スタック ───
+    # passwd 変更時に oo7 のキーリングパスワードも連動更新する
     password  required    ${pkgs.pam}/lib/security/pam_unix.so sha512 shadow nullok
+    password  optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+
+    # ─── Session スタック ───
     session   required    ${pkgs.pam}/lib/security/pam_env.so
     session   optional    ${pkgs.pam}/lib/security/pam_loginuid.so
     session   required    ${pkgs.pam}/lib/security/pam_unix.so
-    auth     optional  ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
-    account  include   system-login
-    session  include   system-login
-
-    # auto_start を付けずに検証する
-    session  optional  ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
-    password optional  ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
-
+    # s6 の oo7-daemon ソケットへパスワードを届ける（auto_start なし）
+    session   optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
     ${optionalString config.services.sessiond.enable
       "session   optional    ${config.services.sessiond.package}/lib/security/pam_sessiond.so"}
   '';
