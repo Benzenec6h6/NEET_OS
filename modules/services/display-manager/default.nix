@@ -71,15 +71,14 @@ with lib; let
 
   pamText = ''
     # ─── Auth スタック ───
-    # pam_unix で認証し、pam_oo7 がそのパスワードを横取り（stash）する
-    auth      required    ${pkgs.pam}/lib/security/pam_unix.so nullok
+    # ★ pam_oo7 を先頭に置いてパスワードを確実に先取りさせる
     auth      optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+    auth      required    ${pkgs.pam}/lib/security/pam_unix.so nullok
 
     # ─── Account スタック ───
     account   required    ${pkgs.pam}/lib/security/pam_unix.so
 
     # ─── Password スタック ───
-    # passwd 変更時に oo7 のキーリングパスワードも連動更新する
     password  required    ${pkgs.pam}/lib/security/pam_unix.so sha512 shadow nullok
     password  optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
 
@@ -87,8 +86,9 @@ with lib; let
     session   required    ${pkgs.pam}/lib/security/pam_env.so
     session   optional    ${pkgs.pam}/lib/security/pam_loginuid.so
     session   required    ${pkgs.pam}/lib/security/pam_unix.so
-    # s6 の oo7-daemon ソケットへパスワードを届ける（auto_start なし）
-    session   optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+    # ★ auto_start を付けて、s6 がソケットを作るのを待たせる
+    session   optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so auto_start
+
     ${optionalString config.services.sessiond.enable
       "session   optional    ${config.services.sessiond.package}/lib/security/pam_sessiond.so"}
   '';
