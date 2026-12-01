@@ -71,9 +71,10 @@ with lib; let
 
   pamText = ''
     # ─── Auth スタック ───
-    # ★ pam_oo7 を先頭に置いてパスワードを確実に先取りさせる
-    auth      optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+    # 1. まず pam_unix でユーザーにパスワードを入力させ、PAM_AUTHTOK にセットする
     auth      required    ${pkgs.pam}/lib/security/pam_unix.so nullok
+    # 2. その直後に pam_oo7 がセットされたパスワードをコピー（stash）する
+    auth      optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
 
     # ─── Account スタック ───
     account   required    ${pkgs.pam}/lib/security/pam_unix.so
@@ -86,11 +87,12 @@ with lib; let
     session   required    ${pkgs.pam}/lib/security/pam_env.so
     session   optional    ${pkgs.pam}/lib/security/pam_loginuid.so
     session   required    ${pkgs.pam}/lib/security/pam_unix.so
-    # ★ auto_start を付けて、s6 がソケットを作るのを待たせる
-    session   optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so auto_start
 
     ${optionalString config.services.sessiond.enable
       "session   optional    ${config.services.sessiond.package}/lib/security/pam_sessiond.so"}
+
+    # ★ auto_start は付けない！stash されたパスワードを待機ヘルパーに託す
+    session   optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
   '';
 
   defaultVtTty =
