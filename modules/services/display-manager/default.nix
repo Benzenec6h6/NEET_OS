@@ -91,8 +91,7 @@ with lib; let
     ${optionalString config.services.sessiond.enable
       "session   optional    ${config.services.sessiond.package}/lib/security/pam_sessiond.so"}
 
-    # ★ auto_start は付けない！stash されたパスワードを待機ヘルパーに託す
-    session   optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so
+    session   optional    ${config.neet.security.oo7.pamPackage}/lib/security/pam_oo7.so auto_start
   '';
 
   defaultVtTty =

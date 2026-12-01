@@ -76,7 +76,7 @@ in {
 
             run = ''
               #!/bin/sh
-              exec ${daemonBin}
+              exec ${daemonBin} --login
             '';
           };
         };
