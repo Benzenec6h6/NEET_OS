@@ -15,7 +15,7 @@
   # Stage 1 用の mount-plan.json を生成する derivation
   stage1MountPlan = pkgs.writeText "stage1-mount-plan.json" (builtins.toJSON (
     lib.mapAttrs (_: fs: {
-      inherit (fs) device mountPoint fsType options resetOnBoot keepOldRoots requires dump pass;
+      inherit (fs) device mountPoint fsType options resetOnBoot keepOldRoots requires dump pass isFile;
       outsideRoot = fs.initrdOnly;
     })
     computedStage1
@@ -23,7 +23,7 @@
   # Stage 2 用の mount-plan.json も独立した derivation として生成
   stage2MountPlan = pkgs.writeText "mount-plan.json" (builtins.toJSON (
     lib.mapAttrs (n: fs: {
-      inherit (fs) device mountPoint fsType options alreadyMounted dump pass;
+      inherit (fs) device mountPoint fsType options alreadyMounted dump pass isFile;
     })
     computedStage2
   ));
@@ -107,7 +107,7 @@ in {
     environment.etc = {
       "mount-plan.json".text = builtins.toJSON (
         lib.mapAttrs (n: fs: {
-          inherit (fs) device mountPoint fsType options alreadyMounted dump pass;
+          inherit (fs) device mountPoint fsType options alreadyMounted dump pass isFile;
         })
         computedStage2
       );
