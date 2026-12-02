@@ -58,16 +58,26 @@ pub fn apply_plan(entries: &[MountEntry], root: &Path, strict: bool) -> io::Resu
 
         // bind のソースが無いと mount が失敗するので事前に作る
         if is_bind && !source.exists() {
-            println!(
-                "neet-mount: creating bind source directory {}",
-                source.display()
-            );
-            fs::create_dir_all(&source).map_err(|e| {
-                fatal(format!(
-                    "failed to create bind source {}: {e}",
+            if entry.is_file {
+                println!("neet-mount: creating bind source file {}", source.display());
+                prepare_file_target(&source).map_err(|e| {
+                    fatal(format!(
+                        "failed to create bind source file {}: {e}",
+                        source.display()
+                    ))
+                })?;
+            } else {
+                println!(
+                    "neet-mount: creating bind source directory {}",
                     source.display()
-                ))
-            })?;
+                );
+                fs::create_dir_all(&source).map_err(|e| {
+                    fatal(format!(
+                        "failed to create bind source {}: {e}",
+                        source.display()
+                    ))
+                })?;
+            }
         }
 
         // btrfs: マウント直前に旧ルートを退避してサブボリュームを作り直す
@@ -100,7 +110,14 @@ pub fn apply_plan(entries: &[MountEntry], root: &Path, strict: bool) -> io::Resu
             entry.fs_type
         );
 
-        if let Err(e) = fs::create_dir_all(&target) {
+        // ★ ターゲットの作成: ファイルの場合は空ファイル、ディレクトリの場合は create_dir_all
+        let target_create_result = if entry.is_file {
+            prepare_file_target(&target)
+        } else {
+            fs::create_dir_all(&target)
+        };
+
+        if let Err(e) = target_create_result {
             let msg = format!("failed to create {}: {e}", target.display());
             if is_bind || strict {
                 return Err(fatal(msg));
@@ -240,6 +257,21 @@ fn parse_mount_options(options: &[String]) -> (MsFlags, Vec<&str>) {
         }
     }
     (flags, data_options)
+}
+
+fn prepare_file_target(path: &Path) -> io::Result<()> {
+    if let Some(parent) = path.parent() {
+        if !parent.exists() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+    if !path.exists() {
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

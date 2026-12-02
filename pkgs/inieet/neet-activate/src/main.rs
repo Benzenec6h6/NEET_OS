@@ -90,6 +90,7 @@ fn run_switch(core: &Core) -> io::Result<()> {
 
     // ★ 3. 宣言されたディレクトリ群を一括適用（新ユーザーの /home や新サービスの /var/lib/* など）
     fs_setup::setup_state_directories()?;
+    fs_setup::setup_state_files()?;
 
     // 4. 基本ディレクトリの互換リンクやアカウンティングファイルを維持
     fs_setup::setup_base_directories()?;
@@ -131,6 +132,7 @@ fn run(core: &Core) -> io::Result<()> {
 
     // ★ 3. マウントされたファイルシステム上に、宣言された全ディレクトリを一括生成・権限設定
     fs_setup::setup_state_directories()?;
+    fs_setup::setup_state_files()?;
 
     // 4. /var や /run 関連の互換シンボリックリンク等を整える
     fs_setup::setup_base_directories()?;

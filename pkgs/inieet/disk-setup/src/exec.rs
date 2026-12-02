@@ -268,6 +268,7 @@ pub fn mount_plan(
                             keep_old_roots: 3,
                             requires: Vec::new(),
                             outside_root: false,
+                            is_file: false,
                         });
                     }
                 }
@@ -283,6 +284,7 @@ pub fn mount_plan(
                         keep_old_roots: 3,
                         requires: Vec::new(),
                         outside_root: false,
+                        is_file: false,
                     });
                 }
             }

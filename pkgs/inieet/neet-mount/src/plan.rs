@@ -26,15 +26,15 @@ pub struct MountEntry {
     pub already_mounted: bool,
     #[serde(rename = "resetOnBoot", default)]
     pub reset_on_boot: bool,
-    /// btrfs リセット時に残す旧ルートの世代数（0 なら退避せず即削除）
     #[serde(rename = "keepOldRoots", default = "default_keep_old_roots")]
     pub keep_old_roots: u32,
-    /// 先にマウントされていなければならないエントリの mountPoint
     #[serde(default)]
     pub requires: Vec<String>,
-    /// true なら mountPoint を root 配下ではなく initrd の絶対パスとして扱う（足場用）
     #[serde(rename = "outsideRoot", default)]
     pub outside_root: bool,
+    // ★ 追加: ファイル単位の bind マウントフラグ
+    #[serde(rename = "isFile", default)]
+    pub is_file: bool,
 }
 
 impl MountEntry {

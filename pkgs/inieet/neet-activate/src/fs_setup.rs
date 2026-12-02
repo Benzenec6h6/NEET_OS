@@ -16,6 +16,14 @@ pub struct StateDirectory {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct StateFile {
+    pub path: String,
+    pub mode: String,
+    pub user: String,
+    pub group: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct CgroupPlanEntry {
     pub path: String,
     #[serde(default = "default_root")]
@@ -25,6 +33,54 @@ pub struct CgroupPlanEntry {
     pub subtree_control: Option<String>,
     #[serde(default)]
     pub settings: HashMap<String, String>,
+}
+
+/// /etc/state-files.json をロードして、親ディレクトリ作成、空ファイル作成、権限設定を一括実行
+pub fn setup_state_files() -> io::Result<()> {
+    let json_path = Path::new("/etc/state-files.json");
+    if !json_path.exists() {
+        return Ok(());
+    }
+
+    let content = fs::read_to_string(json_path)?;
+    let files: Vec<StateFile> = serde_json::from_str(&content)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+
+    for file in files {
+        let path = Path::new(&file.path);
+        let uid = resolve_uid(&file.user);
+        let gid = resolve_gid(&file.group);
+
+        // 1. 親ディレクトリが存在しなければ自動生成し、所有者を設定
+        if let Some(parent) = path.parent() {
+            if !parent.exists() {
+                let created = create_dir_all_tracked(parent)?;
+                for p in &created {
+                    if uid.is_some() || gid.is_some() {
+                        let _ = std::os::unix::fs::chown(p, uid, gid);
+                    }
+                }
+            }
+        }
+
+        // 2. 存在しない場合のみ新規作成（既存のデータは絶対上書き・truncateしない）
+        if !path.exists() {
+            let _ = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(path);
+        }
+
+        // 3. パーミッションと所有者の適用
+        if path.exists() {
+            let mode = u32::from_str_radix(&file.mode, 8).unwrap_or(0o644);
+            let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode));
+            if uid.is_some() || gid.is_some() {
+                let _ = std::os::unix::fs::chown(path, uid, gid);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// mount-plan.json をロードしてファイルシステムをマウントする
@@ -202,6 +258,13 @@ pub fn setup_base_directories() -> io::Result<()> {
     atomic::atomic_symlink(Path::new("/run"), Path::new("/var/run"))?;
     atomic::atomic_symlink(Path::new("/run/lock"), Path::new("/var/lock"))?;
     atomic::atomic_symlink(Path::new("/bin"), Path::new("/sbin"))?;
+
+    // D-Bus 用の machine-id 互換シンボリックリンク
+    fs::create_dir_all("/var/lib/dbus")?;
+    atomic::atomic_symlink(
+        Path::new("/etc/machine-id"),
+        Path::new("/var/lib/dbus/machine-id"),
+    )?;
 
     // グラフィックスドライバのリンク
     let gfx = Path::new("/run/current-system/graphics-drivers");

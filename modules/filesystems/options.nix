@@ -49,6 +49,11 @@
         default = [];
         description = "先にマウントしておくべき boot.fileSystems の mountPoint（足場同士の順序用）";
       };
+      isFile = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "true の場合、マウント対象を単一ファイルとして扱い、親ディレクトリの掘り下げと空ファイルの事前作成を行います（bind マウント用）";
+      };
     };
   };
 in {

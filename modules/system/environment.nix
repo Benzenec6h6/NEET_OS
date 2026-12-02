@@ -32,6 +32,30 @@
       };
     };
   };
+
+  fileOpts = types.submodule {
+    options = {
+      path = mkOption {
+        type = types.str;
+        description = "作成・永続化するファイルの絶対パス";
+      };
+      mode = mkOption {
+        type = types.str;
+        default = "0644";
+        description = "パーミッション（8進数文字列 例: '0644'）";
+      };
+      user = mkOption {
+        type = types.str;
+        default = "root";
+        description = "所有ユーザー名";
+      };
+      group = mkOption {
+        type = types.str;
+        default = "root";
+        description = "所有グループ名";
+      };
+    };
+  };
 in {
   options = {
     environment.systemPackages = lib.mkOption {
@@ -63,6 +87,12 @@ in {
       type = types.listOf dirOpts;
       default = [];
       description = "neet-activate によって起動時/切り替え時に作成・権限設定されるディレクトリ群";
+    };
+
+    system.stateFiles = mkOption {
+      type = types.listOf fileOpts;
+      default = [];
+      description = "neet-activate によって起動時/切り替え時に作成・権限設定されるファイル群";
     };
   };
 
@@ -192,6 +222,9 @@ in {
     # etc.nix や etc_syncer を通じて /etc/state-directories.json に配置される
     environment.etc."state-directories.json".text =
       builtins.toJSON config.system.stateDirectories;
+
+    environment.etc."state-files.json".text =
+      builtins.toJSON config.system.stateFiles;
 
     # 最重要：名前解決とユーザー解決の基盤
     environment.etc."nsswitch.conf".text = ''

@@ -55,6 +55,22 @@ if ! mountpoint -q /mnt; then
     die "/mnt is not a mountpoint after stage1-mount"
 fi
 
+echo "NEET OS Stage 1: Ensuring machine-id..."
+# 1. 保存先の実体パスを決定（Impermanence 有効なら /persist 側、そうでなければ /mnt 側）
+if [ -d /mnt/persist ]; then
+    MACHINE_ID_REAL="/mnt/persist/etc/machine-id"
+else
+    MACHINE_ID_REAL="/mnt/etc/machine-id"
+fi
+
+# 2. まだ存在しない（または空の）場合のみ、カーネルの boot_id から生成
+if [ ! -s "$MACHINE_ID_REAL" ]; then
+    echo "NEET OS Stage 1: Generating new machine-id..."
+    mkdir -p "$(dirname "$MACHINE_ID_REAL")"
+    tr -d '-' < /proc/sys/kernel/random/boot_id > "$MACHINE_ID_REAL"
+    chmod 0644 "$MACHINE_ID_REAL"
+fi
+
 echo "NEET OS Stage 1: Preparing Stage 2 minimal mountpoints..."
 # ★ 改善: switch_root に必要な最小限（マウント移動先と bin 置場）だけに絞る
 # (/var/log や /root 等の状態ディレクトリ作成は Stage 2 の neet-activate に任せる)
