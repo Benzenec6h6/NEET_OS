@@ -1,16 +1,25 @@
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const SCHEMA: u32 = 1;
+// ▼ 2 に引き上げる
+pub const SCHEMA: u32 = 2;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub schema: u32,
     pub kernel_params: Vec<String>,
-    pub boot_fingerprint: String,
+
+    // ▼ ここを追加 (旧スキーマ読込時にキーが無くてもエラーにならないよう default を付ける)
+    #[serde(default)]
+    pub boot_components: BTreeMap<String, String>,
+
+    // ▼ 旧フィールド: Option にして残しておく（旧スキーマとの互換のため）
+    #[serde(default)]
+    pub boot_fingerprint: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -46,7 +55,8 @@ impl Core {
         let manifest: Manifest = serde_json::from_str(&text)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
 
-        if manifest.schema != SCHEMA {
+        // ▼ 変更点: schema 1 (移行前) と schema 2 (現在) の両方を許容する
+        if manifest.schema != 1 && manifest.schema != SCHEMA {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!(

@@ -22,23 +22,19 @@
   stage2Plan = config.system.build.stage2MountPlan or null;
 
   coreJson = pkgs.writeText "neet.json" (builtins.toJSON {
-    schema = 1;
+    schema = 2;
     kernelParams = config.boot.kernelParams;
     # 再起動でしか反映できないものだけ。initrd / stage2 / UKI は入れない
-    bootFingerprint = lib.concatStringsSep "\n" (
-      [
-        "${config.system.build.kernel}"
-        "${config.system.modulesTree}"
-        "${config.hardware.firmware}"
-        kernelParamsStr
-      ]
-      ++ map toString ucodePackages
-      ++ lib.optional gfx "${config.system.build.graphicsDrivers}"
-      ++ lib.optional gfx32 "${config.system.build.graphicsDrivers32}"
-      ++ lib.optional (stage1Plan != null) "${stage1Plan}"
-      ++ lib.optional (stage2Plan != null) "${stage2Plan}"
-      ++ lib.optional (modprobeConf != null) "${modprobeConf}"
-    );
+    bootComponents = {
+      kernel = "${config.system.build.kernel}";
+      modules = "${config.system.modulesTree}";
+      firmware = "${config.hardware.firmware}";
+      kernelParams = kernelParamsStr;
+      microcode = lib.concatStringsSep " " (map toString ucodePackages);
+      stage1Plan = lib.optionalString (stage1Plan != null) "${stage1Plan}";
+      stage2Plan = lib.optionalString (stage2Plan != null) "${stage2Plan}";
+      modprobe = lib.optionalString (modprobeConf != null) "${modprobeConf}";
+    };
   });
 
   # stage2 / initrd / UKI に依存してはいけない(循環するため)
