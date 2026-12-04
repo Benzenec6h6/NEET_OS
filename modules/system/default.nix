@@ -24,7 +24,6 @@
   coreJson = pkgs.writeText "neet.json" (builtins.toJSON {
     schema = 2;
     kernelParams = config.boot.kernelParams;
-    # 再起動でしか反映できないものだけ。initrd / stage2 / UKI は入れない
     bootComponents = {
       kernel = "${config.system.build.kernel}";
       modules = "${config.system.modulesTree}";
@@ -34,6 +33,7 @@
       stage1Plan = lib.optionalString (stage1Plan != null) "${stage1Plan}";
       stage2Plan = lib.optionalString (stage2Plan != null) "${stage2Plan}";
       modprobe = lib.optionalString (modprobeConf != null) "${modprobeConf}";
+      graphics = lib.optionalString (gfx && config.hardware.nvidia.enable or false) "${config.system.build.graphicsDrivers}";
     };
   });
 

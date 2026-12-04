@@ -12,7 +12,7 @@ const PROFILE: &str = "/nix/var/nix/profiles/system";
 
 #[derive(Subcommand, Debug)]
 pub enum PrivOp {
-    /// profile 更新 → bootloader → 再起動要否判定 → activate → s6-rc-update
+    /// profile 更新 → bootloader → activate (userspace) → s6-rc-update
     Switch {
         toplevel: PathBuf,
         #[arg(long)]
@@ -20,7 +20,7 @@ pub enum PrivOp {
     },
     /// profile 更新 → bootloader のみ
     Boot { toplevel: PathBuf },
-    /// システムプロファイルの削除 → (direnv 制御) → Store GC → bootloader 同期
+    /// システムプロファイルの削除 → Store GC → bootloader 同期
     Gc {
         /// 例: "+5" (最新5世代維持), "30d", "12 13"
         generations: String,
@@ -92,18 +92,24 @@ pub fn serve(op: PrivOp) -> Result<()> {
         bail!("neet priv must run as root (via neet-admin-server)");
     }
     let uid = authorize()?;
-    eprintln!("[neet-priv] uid={} op={:?}", uid, op);
+    eprintln!("[neet-priv] authorized uid={} op={:?}", uid, op);
     execute(&op)
 }
 
 /// 接続元 uid が root か許可グループのメンバーであることを確認する。
 /// ソケットのディレクトリ権限に対する二重チェック。
 fn authorize() -> Result<u32> {
-    // s6-ipcserver が接続元 uid を環境変数で渡してくる
-    let uid = std::env::var("IPCREMOTEEUID")
-        .ok()
-        .and_then(|s| s.parse::<u32>().ok())
-        .unwrap_or_else(|| Uid::current().as_raw());
+    // 【セキュリティ修正】
+    // s6-ipcserver / s6-sudod から渡される環境変数が存在しない場合は即座に拒絶 (fail-closed)
+    let raw_uid = std::env::var("IPCREMOTEEUID").map_err(|_| {
+        anyhow::anyhow!(
+            "access denied: missing IPCREMOTEEUID (must be invoked via s6-ipcserver/s6-sudo)"
+        )
+    })?;
+
+    let uid: u32 = raw_uid
+        .parse()
+        .with_context(|| format!("invalid IPCREMOTEEUID format: {}", raw_uid))?;
 
     if uid == 0 {
         return Ok(uid);
@@ -118,7 +124,11 @@ fn authorize() -> Result<u32> {
     if user.gid == group.gid || group.mem.iter().any(|m| m == &user.name) {
         Ok(uid)
     } else {
-        bail!("uid {} is not in group '{}'", uid, group_name);
+        bail!(
+            "permission denied: uid {} is not in group '{}'",
+            uid,
+            group_name
+        );
     }
 }
 
@@ -157,7 +167,6 @@ fn install_bootloader(toplevel: &Path) -> Result<()> {
     let bootloader = toplevel.join("bin/install-bootloader");
     if bootloader.exists() {
         println!("==> [neet] Updating bootloader...");
-        // 失敗したら中断する (以前は握りつぶしていた)
         run(Command::new(&bootloader)).context("bootloader update failed")?;
     }
     Ok(())
@@ -178,26 +187,27 @@ fn execute(op: &PrivOp) -> Result<()> {
             let toplevel = validate_toplevel(toplevel)?;
             let core = Core::load(&toplevel).context("not a valid NEET OS toplevel")?;
 
+            // 1. プロファイルとブートローダーの更新
             set_profile(&toplevel)?;
             install_bootloader(&toplevel)?;
 
-            if let Some(reason) = crate::diff::reboot::check_reboot_required(&core)? {
-                if !*force {
-                    println!("--------------------------------------------------");
-                    println!(" [NOTICE] Live switch skipped: {}", reason);
-                    println!(" Bootloader is updated. Please reboot your system!");
-                    println!(" (To force live switch anyway, use --force)");
-                    println!("--------------------------------------------------");
-                    return Ok(());
-                }
-                println!("==> [neet] Forcing live switch despite reboot notice...");
-            }
+            // 2. 再起動が必要かどうかの判定
+            let reboot_reason = crate::diff::reboot::check_reboot_required(&core)?;
 
+            // 3. userspace の live switch を実行
+            // 再起動が必要な場合でも、パッケージや etc, s6 などの安全な部分は常に切り替える
             println!("==> [neet] Activating live configuration...");
             let mut c = Command::new("neet-activate");
             c.arg("switch").arg(&core.path);
+
+            // カーネルやモジュールが変わっている場合、実行中カーネルの modprobe が壊れないよう
+            // modules / firmware のリンクを維持するオプションを渡す
+            if reboot_reason.is_some() && !*force {
+                c.arg("--keep-booted-kernel-bound");
+            }
             run(c)?;
 
+            // 4. s6-rc サービスデータベースの更新
             let live_s6 = Path::new("/run/s6-rc");
             if let Some(s6_db) = core.s6_rc() {
                 if live_s6.exists() {
@@ -208,7 +218,19 @@ fn execute(op: &PrivOp) -> Result<()> {
                 }
             }
 
-            println!("==> [neet] Successfully switched to new configuration!");
+            // 5. 完了通知
+            match reboot_reason {
+                Some(reason) => {
+                    println!("--------------------------------------------------");
+                    println!("==> [neet] Userspace switched successfully!");
+                    println!(" ⚠️  Reboot required to apply: {}", reason);
+                    println!("--------------------------------------------------");
+                }
+                None => {
+                    println!("==> [neet] Successfully switched to new configuration!");
+                }
+            }
+
             Ok(())
         }
 
@@ -220,6 +242,14 @@ fn execute(op: &PrivOp) -> Result<()> {
             println!(" [neet] Cleaning up old system generations");
             println!("==================================================");
 
+            // 世代指定の簡易バリデーション (数字, +, d, スペース のみ許可)
+            if !generations
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == ' ')
+            {
+                bail!("invalid generations specification: '{}'", generations);
+            }
+
             // 1. 指定世代の削除
             println!(
                 "==> [neet] Removing system profile generation(s): {}...",
@@ -229,14 +259,15 @@ fn execute(op: &PrivOp) -> Result<()> {
             c.args(["-p", PROFILE, "--delete-generations", generations]);
             run(c).context("failed to delete system profile generations")?;
 
-            // 2. direnv 環境の保護 / 破棄コントロール
+            // 2. 壊れた自動 GC ルートのクリーンアップ
+            let _ = Command::new("find")
+                .args(["/nix/var/nix/gcroots/auto/", "-xtype", "l", "-delete"])
+                .status();
+
             if !*keep_direnv {
-                println!("==> [neet] Purging nix-direnv gcroots (clearing dev environments)...");
-                // /nix/var/nix/gcroots/auto/ にある direnv 由来のリンクや壊れたリンクを掃除
-                let _ = Command::new("find")
-                    .args(["/nix/var/nix/gcroots/auto/", "-xtype", "l", "-delete"])
-                    .status();
-                // ※ 全ユーザーの ~/.local/share/direnv/gcroots を消す場合はここに追加可能
+                println!("==> [neet] Purging active direnv gcroots...");
+                // リンク先が .direnv を含む auto gcroots を明示的に削除
+                purge_direnv_gcroots();
             } else {
                 println!("==> [neet] Preserving nix-direnv environments (gcroots kept intact).");
             }
@@ -247,7 +278,7 @@ fn execute(op: &PrivOp) -> Result<()> {
             c.arg("--gc");
             run(c).context("nix-store --gc failed")?;
 
-            // 4. ブートローダー環境の同期 (esp-sync, efistub-sync, limine conf 更新)
+            // 4. ブートローダー環境の同期
             println!("==> [neet] Synchronizing bootloader environment...");
             install_bootloader(Path::new(PROFILE))?;
 
@@ -255,6 +286,20 @@ fn execute(op: &PrivOp) -> Result<()> {
             println!(" [neet] System cleanup completed successfully!");
             println!("==================================================");
             Ok(())
+        }
+    }
+}
+
+/// リンク先に ".direnv" を含む自動 GC ルートを検索して削除する
+fn purge_direnv_gcroots() {
+    let auto_roots = Path::new("/nix/var/nix/gcroots/auto");
+    if let Ok(entries) = fs::read_dir(auto_roots) {
+        for entry in entries.flatten() {
+            if let Ok(target) = fs::read_link(entry.path()) {
+                if target.to_string_lossy().contains(".direnv") {
+                    let _ = fs::remove_file(entry.path());
+                }
+            }
         }
     }
 }

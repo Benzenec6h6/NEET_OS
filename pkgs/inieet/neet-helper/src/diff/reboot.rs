@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use neet_core::manifest::Core;
 use std::collections::BTreeSet;
 
@@ -16,27 +16,12 @@ fn label(key: &str) -> &'static str {
 }
 
 pub fn check_reboot_required(new_core: &Core) -> Result<Option<String>> {
-    let Ok(booted) = neet_core::manifest::booted() else {
-        return Ok(Some(
-            "Running system predates core manifest (reboot once to adopt it)".into(),
-        ));
-    };
-    let (old, new) = (
-        &booted.manifest.boot_components,
-        &new_core.manifest.boot_components,
-    );
+    let booted = neet_core::manifest::booted().context("booted system not found")?;
 
-    // 旧スキーマ(boot_components が空)なら一度再起動して移行
-    if old.is_empty() {
-        return Ok(Some(
-            "Running system uses an older manifest schema (reboot once to adopt it)".into(),
-        ));
-    }
-
-    let keys: BTreeSet<_> = old.keys().chain(new.keys()).collect();
-    let reasons: BTreeSet<&str> = keys
-        .into_iter()
-        .filter(|k| old.get(*k) != new.get(*k))
+    let reasons: BTreeSet<&str> = new_core
+        .manifest
+        .boot_diff(&booted.manifest)
+        .iter()
         .map(|k| label(k))
         .collect();
 

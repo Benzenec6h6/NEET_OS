@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use colored::*;
 use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fs;
 use std::path::Path;
 
@@ -34,13 +34,30 @@ pub struct UserMeta {
     pub services: HashMap<String, S6ServiceMeta>,
 }
 
+/// 適用（ホットリロード）でも使い回せる差分結果
+#[derive(Debug, Default)]
+pub struct ServiceDiff {
+    pub added: BTreeSet<String>,
+    pub removed: BTreeSet<String>,
+    pub restarted: BTreeMap<String, Option<String>>, // None = 直接変更, Some(root) = 波及元
+}
+
+impl ServiceDiff {
+    pub fn is_empty(&self) -> bool {
+        self.added.is_empty() && self.removed.is_empty() && self.restarted.is_empty()
+    }
+}
+
 pub fn diff_system_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
     println!("{}", "[s6-rc System Services]".bold());
     let old_map: HashMap<String, S6ServiceMeta> =
         read_json_or_empty(&old_etc.join("s6-rc/services.json"))?;
     let new_map: HashMap<String, S6ServiceMeta> =
         read_json_or_empty(&new_etc.join("s6-rc/services.json"))?;
-    diff_service_flat(&old_map, &new_map, "  ")
+
+    let diff = compute_service_diff(&old_map, &new_map);
+    render_diff(&diff, "  ");
+    Ok(!diff.is_empty())
 }
 
 pub fn diff_user_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
@@ -50,7 +67,7 @@ pub fn diff_user_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
         read_json_or_empty(&new_etc.join("s6-rc/users-services.json"))?;
 
     let all_users: BTreeSet<_> = old_users.keys().chain(new_users.keys()).collect();
-    let empty_services: HashMap<String, S6ServiceMeta> = HashMap::new();
+    let empty_services = HashMap::new();
     let mut changed = false;
 
     for user in all_users {
@@ -75,30 +92,31 @@ pub fn diff_user_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
             .map(|u| &u.services)
             .unwrap_or(&empty_services);
 
-        if diff_service_flat(old_svcs, new_svcs, "  ")? {
+        let diff = compute_service_diff(old_svcs, new_svcs);
+        render_diff(&diff, "  ");
+        if !diff.is_empty() {
             changed = true;
         }
     }
     Ok(changed)
 }
 
-fn diff_service_flat(
+/// 差分計算ロジック（表示処理から完全に切り離す）
+pub fn compute_service_diff(
     old_map: &HashMap<String, S6ServiceMeta>,
     new_map: &HashMap<String, S6ServiceMeta>,
-    indent: &str,
-) -> Result<bool> {
-    let mut added = BTreeSet::new();
-    let mut removed = BTreeSet::new();
+) -> ServiceDiff {
+    let mut diff = ServiceDiff::default();
     let mut directly_changed = BTreeSet::new();
 
-    // 1. 追加・削除・直接変更の検出 (仮想グループの bundle はプロセスを持たないため除外)
+    // 1. 追加・直接変更
     for (name, new_meta) in new_map {
         if new_meta.r#type == "bundle" {
             continue;
         }
         match old_map.get(name) {
             None => {
-                added.insert(name.clone());
+                diff.added.insert(name.clone());
             }
             Some(old_meta) => {
                 if is_directly_changed(old_meta, new_meta) {
@@ -108,12 +126,13 @@ fn diff_service_flat(
         }
     }
 
+    // 削除
     for (name, old_meta) in old_map {
         if old_meta.r#type == "bundle" {
             continue;
         }
         if !new_map.contains_key(name) {
-            removed.insert(name.clone());
+            diff.removed.insert(name.clone());
         }
     }
 
@@ -128,45 +147,46 @@ fn diff_service_flat(
         }
     }
 
-    // 3. BFS で波及した再起動サービスとその原因 (via) を特定
-    // service -> Option<cause> (None = 直接変更, Some(cause) = 波及元)
-    let mut restarted: BTreeMap<String, Option<String>> = BTreeMap::new();
+    // 3. BFS による波及追跡 (bundle を通してキューを回す)
     let mut queue = VecDeque::new();
+    let mut visited: HashSet<String> = directly_changed.iter().cloned().collect();
 
     for direct in &directly_changed {
-        restarted.insert(direct.clone(), None);
+        diff.restarted.insert(direct.clone(), None);
         queue.push_back((direct.clone(), direct.clone()));
     }
 
     while let Some((curr, root_cause)) = queue.pop_front() {
         if let Some(children) = dependents.get(&curr) {
             for child in children {
-                // bundle は除外
-                if let Some(child_meta) = new_map.get(child) {
-                    if child_meta.r#type == "bundle" {
-                        continue;
+                if visited.insert(child.clone()) {
+                    let is_bundle = new_map.get(child).is_some_and(|m| m.r#type == "bundle");
+                    // bundle でなければ再起動対象に追加
+                    if !is_bundle {
+                        diff.restarted
+                            .insert(child.clone(), Some(root_cause.clone()));
                     }
-                }
-
-                // まだ未登録なら、原因 (root_cause) を付けて追加
-                if !restarted.contains_key(child) {
-                    restarted.insert(child.clone(), Some(root_cause.clone()));
+                    // bundle であっても依存関係は繋ぐため探索キューにはプッシュする
                     queue.push_back((child.clone(), root_cause.clone()));
                 }
             }
         }
     }
 
-    // 4. 差分が一切なければ (no changes)
-    if added.is_empty() && removed.is_empty() && restarted.is_empty() {
+    diff
+}
+
+/// 表示処理
+fn render_diff(diff: &ServiceDiff, indent: &str) {
+    if diff.is_empty() {
         println!("{}(no changes)", indent);
-        return Ok(false);
+        return;
     }
 
-    // 5. フラットな集合として出力
-    if !restarted.is_empty() {
-        let items: Vec<String> = restarted
-            .into_iter()
+    if !diff.restarted.is_empty() {
+        let items: Vec<String> = diff
+            .restarted
+            .iter()
             .map(|(svc, via)| match via {
                 Some(cause) => format!("{} {}", svc, format!("(via {})", cause).dimmed()),
                 None => svc.bold().to_string(),
@@ -180,8 +200,8 @@ fn diff_service_flat(
         );
     }
 
-    if !added.is_empty() {
-        let items: Vec<String> = added.into_iter().map(|s| s.green().to_string()).collect();
+    if !diff.added.is_empty() {
+        let items: Vec<String> = diff.added.iter().map(|s| s.green().to_string()).collect();
         println!(
             "{}{}: {}",
             indent,
@@ -190,8 +210,8 @@ fn diff_service_flat(
         );
     }
 
-    if !removed.is_empty() {
-        let items: Vec<String> = removed.into_iter().map(|s| s.red().to_string()).collect();
+    if !diff.removed.is_empty() {
+        let items: Vec<String> = diff.removed.iter().map(|s| s.red().to_string()).collect();
         println!(
             "{}{}: {}",
             indent,
@@ -199,20 +219,19 @@ fn diff_service_flat(
             items.join(", ")
         );
     }
-
-    Ok(true)
 }
 
-/// サービス定義が直接書き換えられたかどうかの判定
+/// 直接的なプロセス再起動が必要な変更かどうか
 fn is_directly_changed(old: &S6ServiceMeta, new: &S6ServiceMeta) -> bool {
     old.r#type != new.r#type
         || old.script_hash != new.script_hash
         || old.logger_hash != new.logger_hash
         || old.envdirs != new.envdirs
-        || old.dependencies != new.dependencies
+        || old.load_secrets != new.load_secrets // ← 追加
+        || old.part_of != new.part_of           // ← 追加
         || old.notification_fd != new.notification_fd
         || old.format != new.format
-        || old.auto_start != new.auto_start
+    // auto_start, dependencies の変更はプロセスの実行内容自体は変えないため除外
 }
 
 fn read_json_or_empty<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> Result<T> {

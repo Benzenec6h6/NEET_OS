@@ -22,7 +22,6 @@ use std::path::Path;
 fn main() {
     let args: Vec<String> = env::args().collect();
 
-    // 実行されたバイナリの名前（/bin/poweroff なら "poweroff"）を取得
     let prog_name = Path::new(&args[0])
         .file_name()
         .and_then(|n| n.to_str())
@@ -51,10 +50,15 @@ fn main() {
         }
         Some("switch") => {
             let Some(core_arg) = args.get(2) else {
-                eprintln!("usage: neet-activate switch <core>");
+                eprintln!("usage: neet-activate switch <core> [--keep-booted-kernel-bound]");
                 std::process::exit(1);
             };
-            let result = Core::load(Path::new(core_arg)).and_then(|c| run_switch(&c));
+
+            // フラグの検出
+            let keep_kernel_bound = args.iter().any(|a| a == "--keep-booted-kernel-bound");
+
+            let result =
+                Core::load(Path::new(core_arg)).and_then(|c| run_switch(&c, keep_kernel_bound));
             if let Err(e) = result {
                 eprintln!("neet-activate: switch failed: {e}");
                 std::process::exit(1);
@@ -77,7 +81,7 @@ fn main() {
 }
 
 /// 稼働中の動的切り替え（rebuild switch 用）
-fn run_switch(core: &Core) -> io::Result<()> {
+fn run_switch(core: &Core, keep_kernel_bound: bool) -> io::Result<()> {
     core.validate()?;
     println!("neet-activate: [switch] updating system configuration...");
 
@@ -103,8 +107,16 @@ fn run_switch(core: &Core) -> io::Result<()> {
     // 6. /bin 配下のリンクを新しい世代に更新
     bin_setup::setup_bin(&core.system_path())?;
 
-    // 7. カーネルのファームウェア参照先を新しい世代に更新
-    firmware_setup::setup_firmware(&core.firmware())?;
+    // 7. カーネル依存リンク（modules / firmware）の安全な制御
+    if keep_kernel_bound {
+        println!(
+            "neet-activate: [switch] kernel update pending reboot; preserving running /lib/modules and firmware"
+        );
+    } else {
+        // カーネルが変わっていない、または force 時は安全に最新モジュールとファームウェアに切り替える
+        modules_setup::setup_kernel_modules(&core.modules())?;
+        firmware_setup::setup_firmware(&core.firmware())?;
+    }
 
     // 8. ユーザー s6-rc の更新と稼働中セッションのリロード
     if let Err(e) = s6_setup::setup_user_s6(true) {
@@ -115,7 +127,7 @@ fn run_switch(core: &Core) -> io::Result<()> {
     Ok(())
 }
 
-/// 起動時初期化
+/// 起動時初期化（変更なし）
 fn run(core: &Core) -> io::Result<()> {
     core.validate()?;
 

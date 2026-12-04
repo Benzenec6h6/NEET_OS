@@ -1,5 +1,6 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -11,21 +12,25 @@ pub const SCHEMA: u32 = 2;
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub schema: u32,
-    pub kernel_params: Vec<String>,
-
-    // ▼ ここを追加 (旧スキーマ読込時にキーが無くてもエラーにならないよう default を付ける)
-    #[serde(default)]
     pub boot_components: BTreeMap<String, String>,
-
-    // ▼ 旧フィールド: Option にして残しておく（旧スキーマとの互換のため）
-    #[serde(default)]
-    pub boot_fingerprint: Option<String>,
 }
 
 #[derive(Debug, Clone)]
 pub struct Core {
     pub path: PathBuf,
     pub manifest: Manifest,
+}
+
+impl Manifest {
+    /// booted と比べて値が変わった(追加・削除を含む)キー
+    pub fn boot_diff(&self, booted: &Manifest) -> BTreeSet<String> {
+        let (old, new) = (&booted.boot_components, &self.boot_components);
+        old.keys()
+            .chain(new.keys())
+            .filter(|k| old.get(*k) != new.get(*k))
+            .cloned()
+            .collect()
+    }
 }
 
 // 以前のコードとの互換用エイリアス
@@ -55,8 +60,7 @@ impl Core {
         let manifest: Manifest = serde_json::from_str(&text)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
 
-        // ▼ 変更点: schema 1 (移行前) と schema 2 (現在) の両方を許容する
-        if manifest.schema != 1 && manifest.schema != SCHEMA {
+        if manifest.schema != SCHEMA {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!(
