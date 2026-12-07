@@ -1,0 +1,109 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+with lib; let
+  cfg = config.services.flatpak;
+
+  # 1. Spec（あるべき姿）を JSON として生成
+  manifestJson = pkgs.writeText "flatpak-manifest.json" (builtins.toJSON {
+    packages = cfg.packages;
+  });
+
+  # 2. 外部 .sh に依存バイナリの PATH を通して実行可能にするラッパー
+  syncScript = pkgs.writeShellScript "flatpak-managed-sync" ''
+    export PATH="${lib.makeBinPath [
+      cfg.package
+      pkgs.jq
+      pkgs.coreutils
+      pkgs.gnused
+    ]}:$PATH"
+
+    exec bash ${./flatpak-managed-sync.sh}
+  '';
+in {
+  options.services.flatpak = {
+    enable = mkEnableOption "Flatpak application sandboxing and distribution framework";
+
+    package = mkOption {
+      type = types.package;
+      default = pkgs.flatpak;
+      description = "使用する flatpak パッケージ";
+    };
+
+    packages = mkOption {
+      type = types.listOf types.str;
+      default = [];
+      example = [
+        "com.usebottles.bottles"
+        "com.spotify.Client"
+        "com.discordapp.Discord"
+      ];
+      description = "システムに宣言的に維持する Flatpak アプリの App ID リスト";
+    };
+
+    update = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = "fcron によるシステム Flatpak アプリの定期自動更新を有効にするか";
+      };
+
+      interval = mkOption {
+        type = types.str;
+        default = "@daily";
+        description = "更新チェックの間隔 (fcron 形式)";
+      };
+    };
+  };
+
+  config = mkIf cfg.enable {
+    environment.systemPackages = [
+      cfg.package
+      pkgs.bubblewrap
+      pkgs.xdg-user-dirs
+    ];
+
+    # Spec を /etc に配置（neet-activate switch で即同期される）
+    environment.etc."flatpak/manifest.json".source = manifestJson;
+
+    services.dbus.packages = [cfg.package];
+
+    system.stateDirectories = [
+      {
+        path = "/var/lib/flatpak";
+        mode = "0755";
+        user = "root";
+        group = "root";
+      }
+    ];
+
+    environment.etc."profile.d/flatpak.sh".text = ''
+      if [ -z "$XDG_DATA_DIRS" ]; then
+        XDG_DATA_DIRS="/usr/local/share:/usr/share"
+      fi
+      export XDG_DATA_DIRS="/var/lib/flatpak/exports/share:$HOME/.local/share/flatpak/exports/share:$XDG_DATA_DIRS"
+    '';
+
+    # 定期更新 (fcron)
+    # ※ アプリ自体の更新はここが担当し、宣言リストとの整合性は Reconciler が担当
+    services.fcron = mkIf cfg.update.enable {
+      enable = mkDefault true;
+      systab = [
+        "&bootrun ${cfg.update.interval} root ${cfg.package}/bin/flatpak update -y --noninteractive"
+      ];
+    };
+
+    # 収束（Reconciliation）エンジン
+    # 起動時および s6-rc update / trigger 時に走る
+    system.s6-rc.services.flatpak-managed-sync = {
+      type = "oneshot";
+      format = "sh";
+      dependencies = ["dbus"];
+      autoStart = true;
+      up = "${syncScript}";
+    };
+  };
+}
