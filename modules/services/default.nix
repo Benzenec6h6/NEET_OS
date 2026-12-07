@@ -9,7 +9,7 @@
     ./display-manager
     ./dhcpcd.nix
     ./fcron.nix
-    ./flatpak.nix
+    ./flatpak
     ./fstrim.nix
     ./fwupd.nix
     ./iwd.nix
