@@ -95,7 +95,7 @@ in {
     environment.systemPackages = [cfg.package];
 
     # 4. s6-rc サービス定義
-    system.s6-rc.services.chronyd = {
+    system.s6-rc.services.chrony = {
       type = "longrun";
       autoStart = true;
 

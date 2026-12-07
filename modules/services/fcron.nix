@@ -162,8 +162,8 @@ in {
 
       # syslog や chrony (時刻同期) があれば時刻が合ってから起動するのが望ましい
       dependencies =
-        optional (config.services.chrony.enable or false) "chronyd"
-        ++ optional (config.services.syslog.enable or false) "syslogd";
+        optional (config.services.chrony.enable or false) "chrony"
+        ++ optional (config.services.syslog.enable or false) "syslog";
     };
   };
 }
