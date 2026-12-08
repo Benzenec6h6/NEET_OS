@@ -79,6 +79,12 @@ in {
         user = "root";
         group = "root";
       }
+      {
+        path = "/var/tmp";
+        mode = "1777";
+        user = "root";
+        group = "root";
+      }
     ];
 
     environment.etc."profile.d/flatpak.sh".text = ''
