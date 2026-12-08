@@ -10,6 +10,7 @@ in {
   imports = [
     ./nftables.nix
     ./resolvconf.nix
+    ./wait-dns.nix
   ];
 
   options.networking = {

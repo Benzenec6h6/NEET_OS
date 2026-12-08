@@ -102,7 +102,10 @@ in {
     system.s6-rc.services.flatpak-managed-sync = {
       type = "oneshot";
       format = "sh";
-      dependencies = ["dbus"];
+      dependencies = [
+        "dbus"
+        "dns-online"
+      ];
       autoStart = true;
       up = "${syncScript}";
     };
