@@ -21,6 +21,7 @@ mkdir -p "$out/bin"
 ln -s "$core" "$out/core"
 ln -s "$stage2Init" "$out/init"
 ln -s "$systemPath" "$out/system-path"
+ln -s system-path "$out/sw"
 ln -s "$etc" "$out/etc"
 ln -s "$installBootLoader" "$out/bin/install-bootloader"
 

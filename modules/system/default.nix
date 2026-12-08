@@ -44,6 +44,7 @@
     ln -s ${config.system.path} $out/system-path
     ln -s ${config.system.modulesTree} $out/modules
     ln -s ${config.hardware.firmware} $out/firmware
+    ln -s system-path $out/sw
     ${lib.optionalString hasS6 "ln -s ${config.system.build.s6-rc-db} $out/s6-rc"}
     ${lib.optionalString gfx "ln -s ${config.system.build.graphicsDrivers} $out/graphics-drivers"}
     ${lib.optionalString gfx32 "ln -s ${config.system.build.graphicsDrivers32} $out/graphics-drivers-32bit"}
