@@ -61,6 +61,8 @@ in {
   };
 
   config = mkIf cfg.enable {
+    xdg.icons.enable = mkDefault true;
+
     environment.systemPackages = [
       cfg.package
       pkgs.bubblewrap
