@@ -121,7 +121,7 @@ in {
     # 6. s6-rc サービス定義
     system.s6-rc.services.nix-daemon = {
       type = "longrun";
-      dependencies = lib.optional config.programs.resolvconf.enable "resolvconf";
+      dependencies = lib.optional config.networking.resolvconf.enable "resolvconf";
       run = ''
         #!/bin/sh
         echo $$ > /sys/fs/cgroup/system/nix-daemon/cgroup.procs

@@ -97,6 +97,11 @@ in {
     # 4. s6-rc サービス定義
     system.s6-rc.services.chrony = {
       type = "longrun";
+      dependencies =
+        [
+          "dns-online"
+        ]
+        ++ optional config.services.syslog.enable "syslog";
       autoStart = true;
 
       # build-source.nix の仕様に合わせ shebang 付きで記述
@@ -108,10 +113,6 @@ in {
         #!${pkgs.runtimeShell}
         exec ${cfg.package}/bin/chronyd -d -s -u chrony -f /etc/chrony.conf ${escapeShellArgs cfg.extraArgs}
       '';
-
-      # 名前解決/ネットワークが初期化されてから起動
-      # ※ お使いのネットワークサービス名（dhcpcd や resolvconf）に合わせて調整可能
-      dependencies = optional (config.services.dhcpcd.enable or false) "dhcpcd";
     };
   };
 }
