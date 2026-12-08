@@ -94,6 +94,7 @@ in {
     ./environment.nix
     ./locale.nix
     ./shells.nix
+    ./state.nix
     ./time.nix
   ];
 
