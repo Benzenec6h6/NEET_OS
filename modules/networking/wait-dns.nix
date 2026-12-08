@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   pkgs,
   ...
@@ -10,7 +9,7 @@ with lib; let
 
   waitScript = pkgs.writeShellScript "wait-for-dns" ''
     export PATH="${lib.makeBinPath [
-      pkgs.glibc
+      pkgs.unixtools.getent
       pkgs.coreutils
     ]}:$PATH"
 
