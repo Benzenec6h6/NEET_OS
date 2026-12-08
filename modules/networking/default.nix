@@ -8,6 +8,8 @@ with lib; let
   cfg = config.networking;
 in {
   imports = [
+    ./dhcpcd.nix
+    ./iwd.nix
     ./nftables.nix
     ./resolvconf.nix
     ./wait-dns.nix
@@ -51,6 +53,15 @@ in {
         printf '%s' "${cfg.hostName}" > /proc/sys/kernel/hostname
       '';
       down = "";
+    };
+
+    system.s6-rc.services.networking = {
+      type = "bundle";
+      contents =
+        ["hostname"]
+        ++ optional (config.networking.nftables.enable or false) "nftables"
+        ++ optional (config.networking.dhcpcd.enable or false) "dhcpcd"
+        ++ optional (config.networking.iwd.enable or false) "iwd";
     };
   };
 }

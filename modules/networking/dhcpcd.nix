@@ -5,7 +5,7 @@
   ...
 }:
 with lib; let
-  cfg = config.services.dhcpcd;
+  cfg = config.networking.dhcpcd;
 
   # dhcpcd.conf 用の key-value フォーマッタ
   format = let
@@ -21,7 +21,7 @@ with lib; let
     generate = name: value: format'.generate name (filterAttrs (_: v: v != false) value);
   };
 in {
-  options.services.dhcpcd = {
+  options.networking.dhcpcd = {
     enable = mkOption {
       type = types.bool;
       default = true;
@@ -87,13 +87,13 @@ in {
   };
 
   config = mkIf cfg.enable {
-    services.dhcpcd.extraArgs = [
+    networking.dhcpcd.extraArgs = [
       "-B" # フォアグラウンドで実行（s6-rc longrun 必須）
       "-f"
       (toString cfg.configFile)
     ];
 
-    services.dhcpcd.settings = {
+    networking.dhcpcd.settings = {
       # DHCPサーバーに要求するオプション
       option = [
         "domain_name_servers"
@@ -146,7 +146,7 @@ in {
         ${pkgs.pkgsStatic.kmod}/bin/modprobe af_packet 2>/dev/null || ${pkgs.pkgsStatic.kmod}/bin/modprobe packet 2>/dev/null || true
 
         # 2. resolvconf へのパスを通す
-        export PATH="${makeBinPath (optional config.programs.resolvconf.enable config.programs.resolvconf.package)}:$PATH"
+        export PATH="${makeBinPath (optional config.networking.resolvconf.enable config.networking.resolvconf.package)}:$PATH"
 
         # 3. 余計な設定ファイルは一旦読ませず、フォアグラウンド(-B)で実行
         #exec ${getExe cfg.package} -B

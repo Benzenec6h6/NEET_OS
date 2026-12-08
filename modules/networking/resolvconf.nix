@@ -5,7 +5,7 @@
   ...
 }:
 with lib; let
-  cfg = config.programs.resolvconf;
+  cfg = config.networking.resolvconf;
 
   listToValue = concatMapStringsSep " " (generators.mkValueStringDefault {});
 
@@ -28,7 +28,7 @@ with lib; let
         pkgs.writeText name (generators.toKeyValue {} transformedValue);
     };
 in {
-  options.programs.resolvconf = {
+  options.networking.resolvconf = {
     enable = mkOption {
       type = types.bool;
       default = true;
@@ -63,7 +63,7 @@ in {
 
   config = mkIf cfg.enable {
     # デフォルトの resolvconf 設定
-    programs.resolvconf.settings = {
+    networking.resolvconf.settings = {
       interface_order = [
         "lo"
         "lo[0-9]"

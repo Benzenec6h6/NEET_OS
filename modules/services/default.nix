@@ -7,12 +7,10 @@
     ./seatd.nix
     ./device-manager
     ./display-manager
-    ./dhcpcd.nix
     ./fcron.nix
     ./flatpak
     ./fstrim.nix
     ./fwupd.nix
-    ./iwd.nix
     ./getty.nix
     ./sessiond
     ./sessiond-uaccess

@@ -5,10 +5,10 @@
   ...
 }:
 with lib; let
-  cfg = config.services.iwd;
+  cfg = config.networking.iwd;
   format = pkgs.formats.ini {};
 in {
-  options.services.iwd = {
+  options.networking.iwd = {
     enable = mkOption {
       type = types.bool;
       default = false;
@@ -36,7 +36,7 @@ in {
   };
 
   config = mkIf cfg.enable {
-    services.iwd.settings = {
+    networking.iwd.settings = {
       General = {
         # iwd 内蔵の DHCP クライアントを有効化
         EnableNetworkConfiguration = mkDefault true;
@@ -45,7 +45,7 @@ in {
       Network = {
         # resolvconf が有効なら openresolv と自動連携させる
         NameResolvingService =
-          if config.programs.resolvconf.enable
+          if config.networking.resolvconf.enable
           then "resolvconf"
           else "none";
       };
@@ -81,7 +81,7 @@ in {
         #!/bin/sh
 
         # 1. resolvconf を iwd が呼び出せるように PATH を通す
-        export PATH="${makeBinPath (optional config.programs.resolvconf.enable config.programs.resolvconf.package)}:$PATH"
+        export PATH="${makeBinPath (optional config.networking.resolvconf.enable config.networking.resolvconf.package)}:$PATH"
 
         # 2. iwd をフォアグラウンドで起動 (iwd はデフォルトでフォアグラウンド実行)
         exec ${cfg.package}/libexec/iwd${optionalString cfg.debug " -d"}
