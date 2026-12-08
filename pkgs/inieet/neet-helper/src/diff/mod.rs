@@ -1,3 +1,4 @@
+pub mod flatpak;
 pub mod packages;
 pub mod reboot;
 pub mod s6;
@@ -12,6 +13,8 @@ pub fn print_full_diff(old_core: Option<&Core>, new_core: &Core) -> Result<()> {
 
     if let Some(old) = old_core {
         packages::diff_packages(&old.system_path(), &new_core.system_path())?;
+        println!();
+        flatpak::diff_flatpak(&old.etc(), &new_core.etc())?;
         println!();
         s6::diff_system_s6(&old.etc(), &new_core.etc())?;
         println!();
