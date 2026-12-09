@@ -84,6 +84,7 @@ in {
 
     system.s6-rc.services.lemurs = {
       type = "longrun";
+      autoStart = false;
       dependencies =
         ["dbus"]
         ++ optional config.services.seatd.enable "seatd"

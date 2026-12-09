@@ -82,6 +82,7 @@ in {
 
     system.s6-rc.services.greetd = {
       type = "longrun";
+      autoStart = false;
       dependencies =
         ["dbus"]
         ++ optional config.services.seatd.enable "seatd"

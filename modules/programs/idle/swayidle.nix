@@ -7,10 +7,10 @@
 with lib; let
   sysCfg = config.neet.programs.idle.swayidle;
 
-  anyUserEnabled = any (u: u.programs.idle.swayidle.enable) (attrValues config.neet.users);
+  # いずれかのユーザーで swayidle が選択されているか
+  anyUserEnabled = any (u: u.programs.idle.backend == "swayidle") (attrValues config.neet.users);
 in {
   options = {
-    # ─── システム共通設定 ───
     neet.programs.idle.swayidle = {
       package = mkOption {
         type = types.package;
@@ -19,18 +19,17 @@ in {
       };
     };
 
-    # ─── ユーザーごとの設定・s6 サービス ───
     neet.users = mkOption {
       type = types.attrsOf (types.submodule ({
         name,
         config,
         ...
       }: let
+        userIdleCfg = config.programs.idle;
         userCfg = config.programs.idle.swayidle;
+        isEnabled = userIdleCfg.backend == "swayidle";
       in {
         options.programs.idle.swayidle = {
-          enable = mkEnableOption "swayidle for user '${name}'";
-
           args = mkOption {
             type = types.listOf types.str;
             default = ["-w"];
@@ -46,11 +45,10 @@ in {
           };
         };
 
-        config = mkIf userCfg.enable {
-          # ★ s6.services.swayidle に変更
+        config = mkIf isEnabled {
+          # ★ partOf は指定せず、純粋なサービスとして定義
           s6.services.swayidle = {
             type = "longrun";
-            partOf = ["graphical-session"];
             run = ''
               #!/bin/sh
               exec ${sysCfg.package}/bin/swayidle ${escapeShellArgs userCfg.args}

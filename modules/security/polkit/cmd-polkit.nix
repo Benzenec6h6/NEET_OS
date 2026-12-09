@@ -7,7 +7,7 @@
 with lib; let
   sysPolkitCfg = config.neet.security.polkit;
 
-  anyUserEnabled = any (u: u.security.polkit.cmdPolkit.enable) (attrValues config.neet.users);
+  anyUserEnabled = any (u: u.security.polkit.agent == "cmd-polkit") (attrValues config.neet.users);
 in {
   options = {
     # ─── ユーザーごとの設定・s6 サービス ───
@@ -17,17 +17,12 @@ in {
         config,
         ...
       }: let
+        userPolkitCfg = config.security.polkit;
         userCfg = config.security.polkit.cmdPolkit;
+        isEnabled = userPolkitCfg.agent == "cmd-polkit";
         servicePath = makeBinPath userCfg.extraPackages;
       in {
         options.security.polkit.cmdPolkit = {
-          enable = mkOption {
-            type = types.bool;
-            # システムで Polkit が有効 かつ デフォルトが cmd-polkit かつ セッションユーザーなら true
-            default = sysPolkitCfg.enable && (sysPolkitCfg.agent == "cmd-polkit") && config.isSessionUser;
-            description = "ユーザー '${name}' で cmd-polkit 認証エージェントを有効にするか";
-          };
-
           command = mkOption {
             type = types.str;
             default = "fuzzel --dmenu --password";
@@ -43,11 +38,10 @@ in {
           };
         };
 
-        config = mkIf userCfg.enable {
+        config = mkIf isEnabled {
           s6.services.cmd-polkit = {
             type = "longrun";
             autoStart = false;
-            partOf = ["graphical-session"];
             run = ''
               #!${pkgs.runtimeShell}
               ${optionalString (userCfg.extraPackages != []) ''
@@ -63,7 +57,6 @@ in {
   };
 
   config = mkIf (sysPolkitCfg.enable && anyUserEnabled) {
-    # 誰か1人でも使っていればシステムにパッケージをインストール
     environment.systemPackages = [pkgs.cmd-polkit];
   };
 }

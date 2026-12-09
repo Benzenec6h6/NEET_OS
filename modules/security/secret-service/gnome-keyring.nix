@@ -41,13 +41,11 @@ in {
         };
 
         config = {
-          # システム側が無効ならビルド時に弾く
           assertions = [
             {
               assertion = config.security.gnome-keyring.enable -> cfg.enable;
               message = "ユーザー '${name}' で gnome-keyring が有効化されていますが、システム側の 'neet.security.gnome-keyring.enable' が無効です。";
             }
-            # 同一ユーザーで oo7 と両方有効になっていないかもチェック
             {
               assertion = !(config.security.gnome-keyring.enable && (config.security.oo7.enable or false));
               message = "ユーザー '${name}' で oo7 と gnome-keyring が同時に有効化されています。";
@@ -55,11 +53,10 @@ in {
           ];
 
           # s6-rc サービス定義
-          # gnome-keyring-daemon をフォアグラウンドで立ち上げる
           s6.services.gnome-keyring = mkIf config.security.gnome-keyring.enable {
             type = "longrun";
             dependencies = ["dbus"];
-            autoStart = true;
+            autoStart = false;
 
             run = ''
               #!/bin/sh

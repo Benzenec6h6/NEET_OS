@@ -26,20 +26,43 @@ in {
     };
   };
 
-  # ─── ユーザーごとの二重起動防止アサーション ───
+  # ─── ユーザーごとの設定 ───
   options.neet.users = mkOption {
     type = types.attrsOf (types.submodule ({
       name,
       config,
       ...
-    }: {
+    }: let
+      userPolkitCfg = config.security.polkit;
+    in {
+      options.security.polkit = {
+        agent = mkOption {
+          type = types.nullOr (types.enum ["hyprpolkitagent" "cmd-polkit"]);
+          default =
+            if cfg.enable && (config.isSessionUser or false)
+            then cfg.agent
+            else null;
+          description = "ユーザー '${name}' が使用する Polkit 認証エージェント (null の場合はエージェントなし)";
+        };
+      };
+
       config = {
-        assertions = [
-          {
-            assertion = !(config.security.polkit.hyprpolkitagent.enable && config.security.polkit.cmdPolkit.enable);
-            message = "neet.users.${name}: `hyprpolkitagent` と `cmdPolkit` を同時に有効にすることはできません。どちらか一方を選択してください。";
-          }
-        ];
+        # ★ polkit-agent バンドルを定義し、contents で選択
+        s6.services.polkit-agent = {
+          type = "bundle";
+          autoStart = false;
+          partOf = ["graphical-session"];
+          contents =
+            if userPolkitCfg.agent == null
+            then []
+            else
+              {
+                hyprpolkitagent = ["hyprpolkitagent"];
+                cmd-polkit = ["cmd-polkit"];
+              }.${
+                userPolkitCfg.agent
+              };
+        };
       };
     }));
   };

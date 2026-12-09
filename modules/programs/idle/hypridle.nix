@@ -7,7 +7,8 @@
 with lib; let
   sysCfg = config.neet.programs.idle.hypridle;
 
-  anyUserEnabled = any (u: u.programs.idle.hypridle.enable) (attrValues config.neet.users);
+  # いずれかのユーザーで hypridle が選択されているか
+  anyUserEnabled = any (u: u.programs.idle.backend == "hypridle") (attrValues config.neet.users);
 in {
   options = {
     neet.programs.idle.hypridle = {
@@ -24,7 +25,10 @@ in {
         config,
         ...
       }: let
+        userIdleCfg = config.programs.idle;
         userCfg = config.programs.idle.hypridle;
+        isEnabled = userIdleCfg.backend == "hypridle";
+
         hasConfigFile = userCfg.configFile != null;
         hasExtraConfig = userCfg.extraConfig != "";
         hasConfig = hasConfigFile || hasExtraConfig;
@@ -35,8 +39,6 @@ in {
           else pkgs.writeText "hypridle-${name}.conf" userCfg.extraConfig;
       in {
         options.programs.idle.hypridle = {
-          enable = mkEnableOption "hypridle for user '${name}'";
-
           configFile = mkOption {
             type = types.nullOr types.path;
             default = null;
@@ -51,7 +53,7 @@ in {
           };
         };
 
-        config = mkIf userCfg.enable {
+        config = mkIf isEnabled {
           assertions = [
             {
               assertion = !(hasConfigFile && hasExtraConfig);
@@ -63,10 +65,9 @@ in {
             source = targetConfig;
           };
 
-          # ★ s6.services に定義
+          # ★ partOf は指定せず、純粋なサービスとして定義
           s6.services.hypridle = {
             type = "longrun";
-            partOf = ["graphical-session"];
             run = ''
               #!/bin/sh
               exec ${sysCfg.package}/bin/hypridle

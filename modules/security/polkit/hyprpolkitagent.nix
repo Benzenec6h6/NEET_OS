@@ -8,7 +8,7 @@ with lib; let
   sysPolkitCfg = config.neet.security.polkit;
   sysAgentCfg = config.neet.security.polkit.hyprpolkitagent;
 
-  anyUserEnabled = any (u: u.security.polkit.hyprpolkitagent.enable) (attrValues config.neet.users);
+  anyUserEnabled = any (u: u.security.polkit.agent == "hyprpolkitagent") (attrValues config.neet.users);
 in {
   options = {
     # ─── システム共通設定 ───
@@ -27,16 +27,11 @@ in {
         config,
         ...
       }: let
+        userPolkitCfg = config.security.polkit;
         userCfg = config.security.polkit.hyprpolkitagent;
+        isEnabled = userPolkitCfg.agent == "hyprpolkitagent";
       in {
         options.security.polkit.hyprpolkitagent = {
-          enable = mkOption {
-            type = types.bool;
-            # システムで Polkit が有効 かつ デフォルトが hyprpolkitagent かつ セッションユーザーなら true
-            default = sysPolkitCfg.enable && (sysPolkitCfg.agent == "hyprpolkitagent") && config.isSessionUser;
-            description = "ユーザー '${name}' で hyprpolkitagent 認証エージェントを有効にするか";
-          };
-
           package = mkOption {
             type = types.package;
             default = sysAgentCfg.package;
@@ -44,12 +39,11 @@ in {
           };
         };
 
-        config = mkIf userCfg.enable {
-          # ★ 方針A: s6.services.hyprpolkitagent に登録
+        config = mkIf isEnabled {
+          # ★ partOf は指定せず、バンドルの contents から参照させる
           s6.services.hyprpolkitagent = {
             type = "longrun";
             autoStart = false;
-            partOf = ["graphical-session"];
             run = ''
               #!${pkgs.runtimeShell}
               exec ${pkgs.s6}/bin/s6-envdir -I "$XDG_RUNTIME_DIR/env" ${userCfg.package}/libexec/hyprpolkitagent

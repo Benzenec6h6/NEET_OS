@@ -176,6 +176,19 @@ in {
   };
 
   config = mkIf cfg.enable {
+    # ─── display-manager バンドルの定義 ───
+    system.s6-rc.services.display-manager = {
+      type = "bundle";
+      # cfg.provider に応じて起動するサービスを contents で切り替える
+      contents =
+        {
+          greetd = ["greetd"];
+          lemurs = ["lemurs"];
+        }.${
+          cfg.provider
+        };
+    };
+
     assertions = [
       {
         assertion = cfg.sessions ? ${cfg.defaultSession};
@@ -183,12 +196,8 @@ in {
       }
     ];
 
-    # パッケージ同梱の .desktop より優先させる
     environment.systemPackages = [(hiPrio sessionFiles)];
-
-    environment.pathsToLink = [
-      "/share/wayland-sessions"
-    ];
+    environment.pathsToLink = ["/share/wayland-sessions"];
 
     neet.security.pam.services = {
       greetd.text = mkIf (cfg.provider == "greetd") pamText;

@@ -60,7 +60,6 @@ in {
         };
 
         config = {
-          # ★ 不整合をビルド時に弾く
           assertions = [
             {
               assertion = config.security.oo7.enable -> cfg.enable;
@@ -72,7 +71,7 @@ in {
           s6.services.oo7 = mkIf config.security.oo7.enable {
             type = "longrun";
             dependencies = ["dbus"];
-            autoStart = true;
+            autoStart = false; # ★ バンドルから起動するため false に
 
             run = ''
               #!/bin/sh
