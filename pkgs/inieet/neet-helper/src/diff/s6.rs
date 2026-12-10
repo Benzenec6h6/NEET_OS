@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use colored::*;
 use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
@@ -11,6 +11,7 @@ pub struct S6ServiceMeta {
     pub r#type: String,
     #[serde(default)]
     pub dependencies: Vec<String>,
+    #[serde(default)]
     pub auto_start: bool,
     #[serde(default)]
     pub part_of: Vec<String>,
@@ -23,8 +24,6 @@ pub struct S6ServiceMeta {
     #[serde(default)]
     pub notification_fd: Option<i64>,
     pub script_hash: Option<String>,
-    #[serde(default)]
-    pub logger_hash: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -34,17 +33,17 @@ pub struct UserMeta {
     pub services: HashMap<String, S6ServiceMeta>,
 }
 
-/// 適用（ホットリロード）でも使い回せる差分結果
+/// 宣言的サービス差分
 #[derive(Debug, Default)]
 pub struct ServiceDiff {
     pub added: BTreeSet<String>,
     pub removed: BTreeSet<String>,
-    pub restarted: BTreeMap<String, Option<String>>, // None = 直接変更, Some(root) = 波及元
+    pub modified: BTreeMap<String, Vec<&'static str>>, // サービス名 -> 変更理由一覧
 }
 
 impl ServiceDiff {
     pub fn is_empty(&self) -> bool {
-        self.added.is_empty() && self.removed.is_empty() && self.restarted.is_empty()
+        self.added.is_empty() && self.removed.is_empty() && self.modified.is_empty()
     }
 }
 
@@ -101,15 +100,14 @@ pub fn diff_user_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
     Ok(changed)
 }
 
-/// 差分計算ロジック（表示処理から完全に切り離す）
+/// 宣言的な差分計算ロジック
 pub fn compute_service_diff(
     old_map: &HashMap<String, S6ServiceMeta>,
     new_map: &HashMap<String, S6ServiceMeta>,
 ) -> ServiceDiff {
     let mut diff = ServiceDiff::default();
-    let mut directly_changed = BTreeSet::new();
 
-    // 1. 追加・直接変更
+    // 1. 追加・変更の検出
     for (name, new_meta) in new_map {
         if new_meta.r#type == "bundle" {
             continue;
@@ -119,14 +117,15 @@ pub fn compute_service_diff(
                 diff.added.insert(name.clone());
             }
             Some(old_meta) => {
-                if is_directly_changed(old_meta, new_meta) {
-                    directly_changed.insert(name.clone());
+                let reasons = detect_changes(old_meta, new_meta);
+                if !reasons.is_empty() {
+                    diff.modified.insert(name.clone(), reasons);
                 }
             }
         }
     }
 
-    // 削除
+    // 2. 削除の検出
     for (name, old_meta) in old_map {
         if old_meta.r#type == "bundle" {
             continue;
@@ -136,44 +135,39 @@ pub fn compute_service_diff(
         }
     }
 
-    // 2. 逆依存マップの構築 (dep -> このサービスに依存しているサービスのリスト)
-    let mut dependents: HashMap<String, Vec<String>> = HashMap::new();
-    for (name, meta) in new_map {
-        for dep in &meta.dependencies {
-            dependents
-                .entry(dep.clone())
-                .or_default()
-                .push(name.clone());
-        }
-    }
-
-    // 3. BFS による波及追跡 (bundle を通してキューを回す)
-    let mut queue = VecDeque::new();
-    let mut visited: HashSet<String> = directly_changed.iter().cloned().collect();
-
-    for direct in &directly_changed {
-        diff.restarted.insert(direct.clone(), None);
-        queue.push_back((direct.clone(), direct.clone()));
-    }
-
-    while let Some((curr, root_cause)) = queue.pop_front() {
-        if let Some(children) = dependents.get(&curr) {
-            for child in children {
-                if visited.insert(child.clone()) {
-                    let is_bundle = new_map.get(child).is_some_and(|m| m.r#type == "bundle");
-                    // bundle でなければ再起動対象に追加
-                    if !is_bundle {
-                        diff.restarted
-                            .insert(child.clone(), Some(root_cause.clone()));
-                    }
-                    // bundle であっても依存関係は繋ぐため探索キューにはプッシュする
-                    queue.push_back((child.clone(), root_cause.clone()));
-                }
-            }
-        }
-    }
-
     diff
+}
+
+/// サービスの変更理由を検出する
+fn detect_changes(old: &S6ServiceMeta, new: &S6ServiceMeta) -> Vec<&'static str> {
+    let mut reasons = Vec::new();
+
+    if old.r#type != new.r#type {
+        reasons.push("type");
+    }
+    if old.script_hash != new.script_hash {
+        reasons.push("script");
+    }
+    if old.dependencies != new.dependencies {
+        reasons.push("dependencies");
+    }
+    if old.envdirs != new.envdirs {
+        reasons.push("envdirs");
+    }
+    if old.load_secrets != new.load_secrets {
+        reasons.push("secrets");
+    }
+    if old.part_of != new.part_of {
+        reasons.push("part-of");
+    }
+    if old.auto_start != new.auto_start {
+        reasons.push("auto-start");
+    }
+    if old.notification_fd != new.notification_fd {
+        reasons.push("notification-fd");
+    }
+
+    reasons
 }
 
 /// 表示処理
@@ -183,19 +177,22 @@ fn render_diff(diff: &ServiceDiff, indent: &str) {
         return;
     }
 
-    if !diff.restarted.is_empty() {
+    if !diff.modified.is_empty() {
         let items: Vec<String> = diff
-            .restarted
+            .modified
             .iter()
-            .map(|(svc, via)| match via {
-                Some(cause) => format!("{} {}", svc, format!("(via {})", cause).dimmed()),
-                None => svc.bold().to_string(),
+            .map(|(svc, reasons)| {
+                format!(
+                    "{} {}",
+                    svc.bold(),
+                    format!("({})", reasons.join(", ")).dimmed()
+                )
             })
             .collect();
         println!(
             "{}{}: {}",
             indent,
-            format!("Restarted ({})", items.len()).yellow().bold(),
+            format!("Modified ({})", items.len()).yellow().bold(),
             items.join(", ")
         );
     }
@@ -219,19 +216,6 @@ fn render_diff(diff: &ServiceDiff, indent: &str) {
             items.join(", ")
         );
     }
-}
-
-/// 直接的なプロセス再起動が必要な変更かどうか
-fn is_directly_changed(old: &S6ServiceMeta, new: &S6ServiceMeta) -> bool {
-    old.r#type != new.r#type
-        || old.script_hash != new.script_hash
-        || old.logger_hash != new.logger_hash
-        || old.envdirs != new.envdirs
-        || old.load_secrets != new.load_secrets // ← 追加
-        || old.part_of != new.part_of           // ← 追加
-        || old.notification_fd != new.notification_fd
-        || old.format != new.format
-    // auto_start, dependencies の変更はプロセスの実行内容自体は変えないため除外
 }
 
 fn read_json_or_empty<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> Result<T> {

@@ -74,11 +74,12 @@ with lib; let
       if svc.type == "longrun"
       then builtins.hashString "sha256" svc.run
       else if svc.type == "oneshot"
-      then builtins.hashString "sha256" "${svc.up}\n${svc.down}"
+      then builtins.hashString "sha256" "${svc.format}\n${svc.up}\n${svc.down}"
       else null;
 
     extractMeta = _name: svc: {
-      inherit (svc) type dependencies autoStart partOf loadSecrets envdirs;
+      inherit (svc) type dependencies autoStart partOf loadSecrets envdirs format;
+      notificationFd = svc.notification-fd;
       scriptHash = self.scriptHash svc;
     };
 
