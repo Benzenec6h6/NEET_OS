@@ -251,6 +251,6 @@ in {
       mapAttrs (_: u: {
         services = u.s6.services;
       })
-      cfg;
+      config.neet.sessionUsers;
   };
 }

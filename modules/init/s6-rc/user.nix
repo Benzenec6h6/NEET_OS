@@ -29,7 +29,14 @@ with lib; let
     != {}
     || (u.services ? graphical-session && u.services.graphical-session.contents != []);
 
-  activeUserServices = filterAttrs (_: hasUserServices) config.system.s6-rc.users;
+  isSessionUser = name: hasAttr name config.neet.sessionUsers;
+
+  activeUserServices =
+    filterAttrs (
+      name: u:
+        isSessionUser name && hasUserServices u
+    )
+    config.system.s6-rc.users;
 
   extractUserMeta = username: userCfg: let
     userDef = config.neet.users.${username} or null;
