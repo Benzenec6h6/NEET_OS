@@ -136,5 +136,7 @@ with lib; let
     // mapAttrs' (name: svc: nameValuePair (loggerName name) (mkLoggerDir name svc)) (filterAttrs (_: hasLog) realServices)
     // mapAttrs mkBundleDir bundles
     // {top = mkBundleDir "top" topContents;};
-in
-  mkFarm "s6-rc-source" serviceDirs
+in {
+  source = mkFarm "s6-rc-source" serviceDirs;
+  dirs = serviceDirs;
+}

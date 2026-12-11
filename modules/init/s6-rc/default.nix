@@ -24,7 +24,7 @@ with lib; let
 
   # 自作 CLI / 差分検知向けの JSON
   servicesJson = pkgs.writeText "s6-services.json" (
-    builtins.toJSON (mapAttrs s6lib.extractMeta resolvedServices)
+    builtins.toJSON (s6lib.mkMeta {services = resolvedServices;})
   );
 in {
   imports = [./user.nix];

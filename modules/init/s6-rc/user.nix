@@ -43,7 +43,10 @@ with lib; let
   in {
     uid = userDef.uid or null;
     gid = userDef.gid or null;
-    services = mapAttrs s6lib.extractMeta userCfg.services;
+    services = s6lib.mkMeta {
+      services = userCfg.services;
+      isUser = true;
+    };
   };
 
   usersServicesJson = pkgs.writeText "s6-users-services.json" (

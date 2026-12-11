@@ -115,6 +115,7 @@ in {
         "dns-online"
       ];
       autoStart = true;
+      onSwitch = "always";
       up = "${syncScript}";
     };
   };

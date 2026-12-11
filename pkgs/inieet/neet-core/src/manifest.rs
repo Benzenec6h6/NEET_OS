@@ -5,14 +5,36 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-// ▼ 2 に引き上げる
-pub const SCHEMA: u32 = 2;
+pub const SCHEMA: u32 = 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Impact {
+    #[default]
+    Live,
+    Restart,
+    Reboot,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct BootComponent {
+    pub value: String,
+    pub impact: Impact,
+    pub label: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct Change {
+    pub key: String,
+    pub impact: Impact,
+    pub label: String,
+}
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub schema: u32,
-    pub boot_components: BTreeMap<String, String>,
+    pub boot_components: BTreeMap<String, BootComponent>,
 }
 
 #[derive(Debug, Clone)]
@@ -22,19 +44,27 @@ pub struct Core {
 }
 
 impl Manifest {
-    /// booted と比べて値が変わった(追加・削除を含む)キー
-    pub fn boot_diff(&self, booted: &Manifest) -> BTreeSet<String> {
+    /// booted と比べて値が変わった(追加・削除を含む)コンポーネント。
+    /// 分類は新側の宣言を優先し、削除されたキーだけ旧側の宣言を使う。
+    pub fn boot_changes(&self, booted: &Manifest) -> Vec<Change> {
         let (old, new) = (&booted.boot_components, &self.boot_components);
-        old.keys()
-            .chain(new.keys())
-            .filter(|k| old.get(*k) != new.get(*k))
-            .cloned()
+        let keys: BTreeSet<&String> = old.keys().chain(new.keys()).collect();
+        keys.into_iter()
+            .filter_map(|k| {
+                let (o, n) = (old.get(k), new.get(k));
+                if o.map(|c| &c.value) == n.map(|c| &c.value) {
+                    return None;
+                }
+                let c = n.or(o)?;
+                Some(Change {
+                    key: k.clone(),
+                    impact: c.impact,
+                    label: c.label.clone(),
+                })
+            })
             .collect()
     }
 }
-
-// 以前のコードとの互換用エイリアス
-pub type Toplevel = Core;
 
 impl Core {
     pub fn load(path: &Path) -> io::Result<Self> {

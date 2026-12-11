@@ -73,6 +73,17 @@ with lib;
         description = "起動前に s6-envdir で読み込む環境変数ディレクトリ一覧";
       };
 
+      onSwitch = mkOption {
+        type = types.enum ["restart-if-changed" "always" "never"];
+        default = "restart-if-changed";
+        description = ''
+          switch 時の扱い。
+          restart-if-changed: 定義が変わったときだけ再起動
+          always: 毎回再起動(収束系 oneshot 向け)
+          never: 自動では再起動しない。変更は保留され、次の再起動で反映される
+        '';
+      };
+
       loadSecrets = mkOption {
         type = types.bool;
         default = false;

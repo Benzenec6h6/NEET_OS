@@ -1,29 +1,33 @@
 use anyhow::{Context, Result};
 use colored::*;
+use neet_core::manifest::Core;
 use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum OnSwitch {
+    #[default]
+    RestartIfChanged,
+    Always,
+    Never,
+}
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct S6ServiceMeta {
     pub r#type: String,
-    #[serde(default)]
     pub dependencies: Vec<String>,
-    #[serde(default)]
     pub auto_start: bool,
-    #[serde(default)]
     pub part_of: Vec<String>,
-    #[serde(default)]
+    pub contents: Vec<String>,
     pub load_secrets: bool,
-    #[serde(default)]
     pub envdirs: Vec<String>,
-    #[serde(default)]
     pub format: Option<String>,
-    #[serde(default)]
-    pub notification_fd: Option<i64>,
-    pub script_hash: Option<String>,
+    pub on_switch: OnSwitch,
+    pub def_hash: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -100,74 +104,156 @@ pub fn diff_user_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
     Ok(changed)
 }
 
+pub fn read_system_services(etc: &Path) -> Result<HashMap<String, S6ServiceMeta>> {
+    read_json_or_empty(&etc.join("s6-rc/services.json"))
+}
+
 /// 宣言的な差分計算ロジック
 pub fn compute_service_diff(
     old_map: &HashMap<String, S6ServiceMeta>,
     new_map: &HashMap<String, S6ServiceMeta>,
 ) -> ServiceDiff {
     let mut diff = ServiceDiff::default();
-
-    // 1. 追加・変更の検出
-    for (name, new_meta) in new_map {
-        if new_meta.r#type == "bundle" {
-            continue;
-        }
+    for (name, n) in new_map {
         match old_map.get(name) {
-            None => {
+            None if n.r#type != "bundle" => {
                 diff.added.insert(name.clone());
             }
-            Some(old_meta) => {
-                let reasons = detect_changes(old_meta, new_meta);
+            None => {}
+            Some(o) => {
+                let reasons = detect_changes(o, n);
                 if !reasons.is_empty() {
                     diff.modified.insert(name.clone(), reasons);
                 }
             }
         }
     }
-
-    // 2. 削除の検出
-    for (name, old_meta) in old_map {
-        if old_meta.r#type == "bundle" {
-            continue;
-        }
-        if !new_map.contains_key(name) {
+    for (name, o) in old_map {
+        if o.r#type != "bundle" && !new_map.contains_key(name) {
             diff.removed.insert(name.clone());
         }
     }
-
     diff
+}
+
+/// switch 時の s6 の扱い
+#[derive(Debug, Default)]
+pub struct S6Plan {
+    /// 変換ファイルで restart を指示するサービス
+    pub restart: BTreeSet<String>,
+    /// 再起動できず、新定義が booted 以降まだ反映されていないサービス -> 理由
+    pub held: BTreeMap<String, String>,
+}
+
+pub fn plan_system(current: Option<&Core>, booted: Option<&Core>, new: &Core) -> S6Plan {
+    let load = |c: Option<&Core>| {
+        c.map(|c| read_system_services(&c.etc()).unwrap_or_default())
+            .unwrap_or_default()
+    };
+    plan_from(&load(current), &load(booted), &load(Some(new)))
+}
+
+pub fn plan_from(
+    cur: &HashMap<String, S6ServiceMeta>,
+    boot: &HashMap<String, S6ServiceMeta>,
+    new: &HashMap<String, S6ServiceMeta>,
+) -> S6Plan {
+    let frozen = frozen_services(new);
+    let mut plan = S6Plan::default();
+
+    for (name, n) in new {
+        if n.r#type == "bundle" {
+            continue;
+        }
+        if let Some(why) = frozen.get(name) {
+            // 実行中の定義は booted のまま。それと違えば保留中
+            if boot
+                .get(name)
+                .is_some_and(|b| b.r#type != "bundle" && b.def_hash != n.def_hash)
+            {
+                plan.held.insert(name.clone(), why.clone());
+            }
+            continue;
+        }
+        // 旧 live に atomic で存在するものだけが変換ファイルの対象
+        let Some(c) = cur.get(name).filter(|c| c.r#type != "bundle") else {
+            continue;
+        };
+        let changed = c.def_hash != n.def_hash || c.r#type != n.r#type;
+        if n.on_switch == OnSwitch::Always || (n.on_switch == OnSwitch::RestartIfChanged && changed)
+        {
+            plan.restart.insert(name.clone());
+        }
+    }
+    plan
+}
+
+/// 再起動してはいけないサービス: `never` 本体と、`never` が(推移的に)依存する先。
+/// 依存先を再起動すると s6-rc-update の伝播で `never` 側も再起動されてしまうため。
+fn frozen_services(svcs: &HashMap<String, S6ServiceMeta>) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for (root, m) in svcs.iter().filter(|(_, m)| m.on_switch == OnSwitch::Never) {
+        out.entry(root.clone())
+            .or_insert_with(|| "on-switch = never".to_string());
+        let mut stack: Vec<&str> = m.dependencies.iter().map(String::as_str).collect();
+        let mut seen = HashSet::new();
+        while let Some(d) = stack.pop() {
+            if !seen.insert(d) {
+                continue;
+            }
+            out.entry(d.to_string())
+                .or_insert_with(|| format!("required by {root} (on-switch = never)"));
+            if let Some(dm) = svcs.get(d) {
+                stack.extend(dm.dependencies.iter().map(String::as_str));
+                if dm.r#type == "bundle" {
+                    stack.extend(dm.contents.iter().map(String::as_str));
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn render_plan(p: &S6Plan) {
+    if !p.restart.is_empty() {
+        let items: Vec<_> = p.restart.iter().cloned().collect();
+        println!("  {}: {}", "Will restart".yellow().bold(), items.join(", "));
+    }
+    if !p.held.is_empty() {
+        println!(
+            "  {}",
+            "Held until reboot (new definition not applied)"
+                .red()
+                .bold()
+        );
+        for (name, why) in &p.held {
+            println!("    {} {}", name.bold(), format!("({why})").dimmed());
+        }
+    }
 }
 
 /// サービスの変更理由を検出する
 fn detect_changes(old: &S6ServiceMeta, new: &S6ServiceMeta) -> Vec<&'static str> {
-    let mut reasons = Vec::new();
-
+    let mut r = Vec::new();
     if old.r#type != new.r#type {
-        reasons.push("type");
+        r.push("type");
     }
-    if old.script_hash != new.script_hash {
-        reasons.push("script");
+    if old.def_hash != new.def_hash {
+        r.push("definition");
     }
     if old.dependencies != new.dependencies {
-        reasons.push("dependencies");
-    }
-    if old.envdirs != new.envdirs {
-        reasons.push("envdirs");
-    }
-    if old.load_secrets != new.load_secrets {
-        reasons.push("secrets");
+        r.push("dependencies");
     }
     if old.part_of != new.part_of {
-        reasons.push("part-of");
+        r.push("part-of");
+    }
+    if old.contents != new.contents {
+        r.push("contents");
     }
     if old.auto_start != new.auto_start {
-        reasons.push("auto-start");
+        r.push("auto-start");
     }
-    if old.notification_fd != new.notification_fd {
-        reasons.push("notification-fd");
-    }
-
-    reasons
+    r
 }
 
 /// 表示処理

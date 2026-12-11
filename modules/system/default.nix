@@ -21,20 +21,30 @@
   stage1Plan = config.system.build.stage1MountPlan or null;
   stage2Plan = config.system.build.stage2MountPlan or null;
 
+  comp = impact: label: value: {inherit impact label value;};
+
   coreJson = pkgs.writeText "neet.json" (builtins.toJSON {
-    schema = 2;
-    kernelParams = config.boot.kernelParams;
-    bootComponents = {
-      kernel = "${config.system.build.kernel}";
-      modules = "${config.system.modulesTree}";
-      firmware = "${config.hardware.firmware}";
-      kernelParams = kernelParamsStr;
-      microcode = lib.concatStringsSep " " (map toString ucodePackages);
-      stage1Plan = lib.optionalString (stage1Plan != null) "${stage1Plan}";
-      stage2Plan = lib.optionalString (stage2Plan != null) "${stage2Plan}";
-      modprobe = lib.optionalString (modprobeConf != null) "${modprobeConf}";
-      graphics = lib.optionalString (gfx && config.hardware.nvidia.enable or false) "${config.system.build.graphicsDrivers}";
-    };
+    schema = 3;
+    bootComponents =
+      {
+        kernel = comp "reboot" "Kernel updated" "${config.system.build.kernel}";
+        modules = comp "reboot" "Kernel modules updated" "${config.system.modulesTree}";
+        firmware = comp "reboot" "Hardware firmware updated" "${config.hardware.firmware}";
+        kernelParams = comp "reboot" "Kernel command-line parameters changed" kernelParamsStr;
+        microcode = comp "reboot" "CPU microcode updated" (lib.concatStringsSep " " (map toString ucodePackages));
+      }
+      // lib.optionalAttrs (stage1Plan != null) {
+        stage1Plan = comp "reboot" "Stage 1 (initrd) mount plan changed" "${stage1Plan}";
+      }
+      // lib.optionalAttrs (stage2Plan != null) {
+        stage2Plan = comp "reboot" "Filesystem / storage mount plan changed" "${stage2Plan}";
+      }
+      // lib.optionalAttrs (modprobeConf != null) {
+        modprobe = comp "reboot" "Modprobe configuration changed" "${modprobeConf}";
+      }
+      // lib.optionalAttrs (gfx && (config.hardware.nvidia.enable or false)) {
+        graphics = comp "reboot" "Graphics drivers updated" "${config.system.build.graphicsDrivers}";
+      };
   });
 
   # stage2 / initrd / UKI に依存してはいけない(循環するため)

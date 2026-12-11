@@ -69,19 +69,34 @@ with lib; let
         })
         bundleNames);
 
-    # ---- 差分検知用メタデータ ----
-    scriptHash = svc:
-      if svc.type == "longrun"
-      then builtins.hashString "sha256" svc.run
-      else if svc.type == "oneshot"
-      then builtins.hashString "sha256" "${svc.format}\n${svc.up}\n${svc.down}"
-      else null;
+    sourceOf = {
+      services,
+      isUser ? false,
+    }:
+      import ./build-source.nix {
+        inherit lib pkgs services isUser;
+        s6lib = self;
+      };
 
+    # 差分検知用メタデータ。defHash は run/up/down/ログ設定などを全部含むストアパスのハッシュ
     extractMeta = _name: svc: {
-      inherit (svc) type dependencies autoStart partOf loadSecrets envdirs format;
-      notificationFd = svc.notification-fd;
-      scriptHash = self.scriptHash svc;
+      inherit (svc) type dependencies autoStart partOf contents loadSecrets envdirs format onSwitch;
     };
+
+    mkMeta = {
+      services,
+      isUser ? false,
+    }: let
+      dirs = (self.sourceOf {inherit services isUser;}).dirs;
+      defHash = name: svc: let
+        parts =
+          optional (dirs ? ${name}) dirs.${name}
+          ++ optional (self.hasLog svc && dirs ? ${self.loggerName name}) dirs.${self.loggerName name};
+      in
+        builtins.hashString "sha256"
+        (builtins.unsafeDiscardStringContext (concatMapStringsSep "\n" toString parts));
+    in
+      mapAttrs (name: svc: self.extractMeta name svc // {defHash = defHash name svc;}) services;
 
     # ---- ソース組み立て + s6-rc-compile ----
     buildDb = name: services:
@@ -104,10 +119,7 @@ with lib; let
       pkgs.runCommand "s6-rc-db-${name}" {
         nativeBuildInputs = [pkgs.s6-rc];
       } ''
-        s6-rc-compile $out ${import ./build-source.nix {
-          inherit lib pkgs services isUser;
-          s6lib = self;
-        }}
+        s6-rc-compile $out ${(self.sourceOf {inherit services isUser;}).source}
       '';
   };
 in

@@ -1,7 +1,8 @@
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
-use neet_core::manifest::Core;
+use neet_core::manifest::{self, Core};
 use nix::unistd::{Group, Uid, User};
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -172,6 +173,31 @@ fn install_bootloader(toplevel: &Path) -> Result<()> {
     Ok(())
 }
 
+/// これが変わったら、実行中カーネルの modprobe / firmware ロードを壊さないよう
+/// modules・firmware のリンクを booted のまま据え置く
+const KERNEL_BOUND_KEYS: &[&str] = &["kernel", "modules", "firmware"];
+
+/// 変換ファイルを書く。対象が空なら None
+fn write_conv_file(restart: &BTreeSet<String>) -> Result<Option<PathBuf>> {
+    if restart.is_empty() {
+        return Ok(None);
+    }
+    for n in restart {
+        // execline のレキサに渡すので、素直な名前だけ許可する
+        if !n
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.@".contains(c))
+        {
+            bail!("unsafe s6 service name: {n}");
+        }
+    }
+    fs::create_dir_all("/run/neet")?;
+    let path = PathBuf::from(format!("/run/neet/s6-conv.{}", std::process::id()));
+    let body: String = restart.iter().map(|n| format!("{n} restart\n")).collect();
+    fs::write(&path, body)?;
+    Ok(Some(path))
+}
+
 fn execute(op: &PrivOp) -> Result<()> {
     match op {
         PrivOp::Boot { toplevel } => {
@@ -187,34 +213,47 @@ fn execute(op: &PrivOp) -> Result<()> {
             let toplevel = validate_toplevel(toplevel)?;
             let core = Core::load(&toplevel).context("not a valid NEET OS toplevel")?;
 
-            // 1. プロファイルとブートローダーの更新
+            // 1. 判定(何も変更する前に)
+            let changes = crate::diff::boot_changes(&core);
+            let reboot_reason = crate::diff::reboot_labels(&changes);
+            let kernel_bound = !*force
+                && changes
+                    .iter()
+                    .any(|c| KERNEL_BOUND_KEYS.contains(&c.key.as_str()));
+            let current = manifest::current().ok();
+            let booted = manifest::booted().ok();
+            let s6_plan = crate::diff::s6::plan_system(current.as_ref(), booted.as_ref(), &core);
+
+            // 2. プロファイルとブートローダー
             set_profile(&toplevel)?;
             install_bootloader(&toplevel)?;
 
-            // 2. 再起動が必要かどうかの判定
-            let reboot_reason = crate::diff::reboot::check_reboot_required(&core)?;
-
-            // 3. userspace の live switch を実行
-            // 再起動が必要な場合でも、パッケージや etc, s6 などの安全な部分は常に切り替える
+            // 3. userspace の live switch
             println!("==> [neet] Activating live configuration...");
             let mut c = Command::new("neet-activate");
             c.arg("switch").arg(&core.path);
-
-            // カーネルやモジュールが変わっている場合、実行中カーネルの modprobe が壊れないよう
-            // modules / firmware のリンクを維持するオプションを渡す
-            if reboot_reason.is_some() && !*force {
+            if kernel_bound {
                 c.arg("--keep-booted-kernel-bound");
             }
             run(c)?;
 
-            // 4. s6-rc サービスデータベースの更新
+            // 4. s6-rc-update(neet-activate で /etc が更新された後に走る)
             let live_s6 = Path::new("/run/s6-rc");
             if let Some(s6_db) = core.s6_rc() {
                 if live_s6.exists() {
                     println!("==> [neet] Updating system s6-rc service database...");
+                    let conv = write_conv_file(&s6_plan.restart)?;
                     let mut c = Command::new("s6-rc-update");
-                    c.args(["-l", "/run/s6-rc"]).arg(&s6_db);
-                    run(c).context("activation succeeded but s6-rc-update failed")?;
+                    c.args(["-l", "/run/s6-rc"]);
+                    if let Some(p) = &conv {
+                        c.arg("-f").arg(p);
+                    }
+                    c.arg(&s6_db);
+                    let r = run(c);
+                    if let Some(p) = conv {
+                        let _ = fs::remove_file(p);
+                    }
+                    r.context("activation succeeded but s6-rc-update failed")?;
                 }
             }
 
@@ -228,6 +267,13 @@ fn execute(op: &PrivOp) -> Result<()> {
                 }
                 None => {
                     println!("==> [neet] Successfully switched to new configuration!");
+                }
+            }
+
+            if !s6_plan.held.is_empty() {
+                println!(" ⏳ Held services (applied at next reboot):");
+                for (n, why) in &s6_plan.held {
+                    println!("    * {n} ({why})");
                 }
             }
 

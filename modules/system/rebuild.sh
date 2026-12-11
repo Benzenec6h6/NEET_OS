@@ -62,12 +62,6 @@ if [ "$ACTION" = "switch" ]; then
 
   echo "==> [neet-rebuild] Safe to switch live. Switching running configuration..."
 
-  if [ -f "/etc/flatpak/manifest.json" ]; then
-    echo "==> [neet-rebuild] Checking flatpak state..."
-    s6-rc -l /run/s6-rc -d change flatpak-managed-sync 2>/dev/null || true
-    s6-rc -l /run/s6-rc -u change flatpak-managed-sync || true
-  fi
-
   # (a) /etc, ラッパー, /bin, /run/current-system を更新
   neet-activate switch "$CORE"
 
