@@ -73,6 +73,7 @@ in {
     # システム s6-rc: システムバスのみ
     system.s6-rc.services.dbus = {
       type = "longrun";
+      onSwitch = "never";
       notification-fd = 3;
       dependencies = optional config.services.syslog.enable "syslog";
       run = ''

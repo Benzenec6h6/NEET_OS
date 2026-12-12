@@ -54,6 +54,7 @@ in {
   config = {
     system.s6-rc.services.device-manager = {
       type = "bundle";
+      onSwitch = "never";
       contents =
         {
           mdevd = ["mdevd" "mdevd-coldplug"];

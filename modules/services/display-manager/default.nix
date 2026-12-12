@@ -179,6 +179,7 @@ in {
     # ─── display-manager バンドルの定義 ───
     system.s6-rc.services.display-manager = {
       type = "bundle";
+      onSwitch = "never";
       # cfg.provider に応じて起動するサービスを contents で切り替える
       contents =
         {

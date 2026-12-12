@@ -59,6 +59,7 @@ in {
     # s6-rc サービス定義
     system.s6-rc.services.sessiond = {
       type = "longrun";
+      onSwitch = "never";
       dependencies = ["dbus"];
       notification-fd = 3;
 

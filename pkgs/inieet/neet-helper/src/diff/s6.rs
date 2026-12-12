@@ -196,6 +196,9 @@ fn frozen_services(svcs: &HashMap<String, S6ServiceMeta>) -> BTreeMap<String, St
         out.entry(root.clone())
             .or_insert_with(|| "on-switch = never".to_string());
         let mut stack: Vec<&str> = m.dependencies.iter().map(String::as_str).collect();
+        if m.r#type == "bundle" {
+            stack.extend(m.contents.iter().map(String::as_str));
+        }
         let mut seen = HashSet::new();
         while let Some(d) = stack.pop() {
             if !seen.insert(d) {

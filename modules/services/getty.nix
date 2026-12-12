@@ -22,6 +22,7 @@
     name = "getty-${tty}";
     value = {
       type = "longrun";
+      onSwitch = "never";
       log.enable = false;
       run = ''
         #!/bin/execlineb -P
@@ -40,6 +41,7 @@
     name = "getty-${dev}";
     value = {
       type = "longrun";
+      onSwitch = "never";
       log.enable = false;
       run = ''
         #!/bin/execlineb -P

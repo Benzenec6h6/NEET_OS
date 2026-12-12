@@ -30,6 +30,7 @@ in {
 
     system.s6-rc.services.seatd = {
       type = "longrun";
+      onSwitch = "never";
       notification-fd = 3;
       dependencies = optional config.services.deviceManagerEnable "device-manager";
       run = ''
