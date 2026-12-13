@@ -1,8 +1,7 @@
 use anyhow::{Context, Result};
 use colored::*;
-use neet_core::manifest::Core;
 use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
@@ -20,10 +19,7 @@ impl ServiceDiff {
     }
 }
 
-pub use neet_core::s6::{
-    plan_from, plan_system, read_system_services, read_user_services, OnSwitch, S6Plan,
-    S6ServiceMeta, UserMeta,
-};
+pub use neet_core::s6::{plan_from, plan_system, S6Plan, S6ServiceMeta, UserMeta};
 
 pub fn diff_system_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
     println!("{}", "[s6-rc System Services]".bold());
