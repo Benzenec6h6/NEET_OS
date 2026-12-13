@@ -6,37 +6,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "kebab-case")]
-pub enum OnSwitch {
-    #[default]
-    RestartIfChanged,
-    Always,
-    Never,
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct S6ServiceMeta {
-    pub r#type: String,
-    pub dependencies: Vec<String>,
-    pub auto_start: bool,
-    pub part_of: Vec<String>,
-    pub contents: Vec<String>,
-    pub load_secrets: bool,
-    pub envdirs: Vec<String>,
-    pub format: Option<String>,
-    pub on_switch: OnSwitch,
-    pub def_hash: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UserMeta {
-    pub uid: Option<u32>,
-    pub gid: Option<u32>,
-    pub services: HashMap<String, S6ServiceMeta>,
-}
-
 /// 宣言的サービス差分
 #[derive(Debug, Default)]
 pub struct ServiceDiff {
@@ -50,6 +19,11 @@ impl ServiceDiff {
         self.added.is_empty() && self.removed.is_empty() && self.modified.is_empty()
     }
 }
+
+pub use neet_core::s6::{
+    plan_from, plan_system, read_system_services, read_user_services, OnSwitch, S6Plan,
+    S6ServiceMeta, UserMeta,
+};
 
 pub fn diff_system_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
     println!("{}", "[s6-rc System Services]".bold());
@@ -97,15 +71,12 @@ pub fn diff_user_s6(old_etc: &Path, new_etc: &Path) -> Result<bool> {
 
         let diff = compute_service_diff(old_svcs, new_svcs);
         render_diff(&diff, "  ");
+        render_plan(&plan_from(old_svcs, old_svcs, new_svcs));
         if !diff.is_empty() {
             changed = true;
         }
     }
     Ok(changed)
-}
-
-pub fn read_system_services(etc: &Path) -> Result<HashMap<String, S6ServiceMeta>> {
-    read_json_or_empty(&etc.join("s6-rc/services.json"))
 }
 
 /// 宣言的な差分計算ロジック
@@ -134,87 +105,6 @@ pub fn compute_service_diff(
         }
     }
     diff
-}
-
-/// switch 時の s6 の扱い
-#[derive(Debug, Default)]
-pub struct S6Plan {
-    /// 変換ファイルで restart を指示するサービス
-    pub restart: BTreeSet<String>,
-    /// 再起動できず、新定義が booted 以降まだ反映されていないサービス -> 理由
-    pub held: BTreeMap<String, String>,
-}
-
-pub fn plan_system(current: Option<&Core>, booted: Option<&Core>, new: &Core) -> S6Plan {
-    let load = |c: Option<&Core>| {
-        c.map(|c| read_system_services(&c.etc()).unwrap_or_default())
-            .unwrap_or_default()
-    };
-    plan_from(&load(current), &load(booted), &load(Some(new)))
-}
-
-pub fn plan_from(
-    cur: &HashMap<String, S6ServiceMeta>,
-    boot: &HashMap<String, S6ServiceMeta>,
-    new: &HashMap<String, S6ServiceMeta>,
-) -> S6Plan {
-    let frozen = frozen_services(new);
-    let mut plan = S6Plan::default();
-
-    for (name, n) in new {
-        if n.r#type == "bundle" {
-            continue;
-        }
-        if let Some(why) = frozen.get(name) {
-            // 実行中の定義は booted のまま。それと違えば保留中
-            if boot
-                .get(name)
-                .is_some_and(|b| b.r#type != "bundle" && b.def_hash != n.def_hash)
-            {
-                plan.held.insert(name.clone(), why.clone());
-            }
-            continue;
-        }
-        // 旧 live に atomic で存在するものだけが変換ファイルの対象
-        let Some(c) = cur.get(name).filter(|c| c.r#type != "bundle") else {
-            continue;
-        };
-        let changed = c.def_hash != n.def_hash || c.r#type != n.r#type;
-        if n.on_switch == OnSwitch::Always || (n.on_switch == OnSwitch::RestartIfChanged && changed)
-        {
-            plan.restart.insert(name.clone());
-        }
-    }
-    plan
-}
-
-/// 再起動してはいけないサービス: `never` 本体と、`never` が(推移的に)依存する先。
-/// 依存先を再起動すると s6-rc-update の伝播で `never` 側も再起動されてしまうため。
-fn frozen_services(svcs: &HashMap<String, S6ServiceMeta>) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    for (root, m) in svcs.iter().filter(|(_, m)| m.on_switch == OnSwitch::Never) {
-        out.entry(root.clone())
-            .or_insert_with(|| "on-switch = never".to_string());
-        let mut stack: Vec<&str> = m.dependencies.iter().map(String::as_str).collect();
-        if m.r#type == "bundle" {
-            stack.extend(m.contents.iter().map(String::as_str));
-        }
-        let mut seen = HashSet::new();
-        while let Some(d) = stack.pop() {
-            if !seen.insert(d) {
-                continue;
-            }
-            out.entry(d.to_string())
-                .or_insert_with(|| format!("required by {root} (on-switch = never)"));
-            if let Some(dm) = svcs.get(d) {
-                stack.extend(dm.dependencies.iter().map(String::as_str));
-                if dm.r#type == "bundle" {
-                    stack.extend(dm.contents.iter().map(String::as_str));
-                }
-            }
-        }
-    }
-    out
 }
 
 pub fn render_plan(p: &S6Plan) {

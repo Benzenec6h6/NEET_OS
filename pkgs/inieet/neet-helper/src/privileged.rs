@@ -182,18 +182,9 @@ fn write_conv_file(restart: &BTreeSet<String>) -> Result<Option<PathBuf>> {
     if restart.is_empty() {
         return Ok(None);
     }
-    for n in restart {
-        // execline のレキサに渡すので、素直な名前だけ許可する
-        if !n
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_.@".contains(c))
-        {
-            bail!("unsafe s6 service name: {n}");
-        }
-    }
+    let body = neet_core::s6::conv_body(restart)?;
     fs::create_dir_all("/run/neet")?;
     let path = PathBuf::from(format!("/run/neet/s6-conv.{}", std::process::id()));
-    let body: String = restart.iter().map(|n| format!("{n} restart\n")).collect();
     fs::write(&path, body)?;
     Ok(Some(path))
 }

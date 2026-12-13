@@ -83,6 +83,8 @@ fn main() {
 /// 稼働中の動的切り替え（rebuild switch 用）
 fn run_switch(core: &Core, keep_kernel_bound: bool) -> io::Result<()> {
     core.validate()?;
+    // 旧世代は /etc の同期と current-system の張り替えより前に控える
+    let old = Core::load(Path::new("/run/current-system")).ok();
     println!("neet-activate: [switch] updating system configuration...");
 
     // 1. 新しい世代の /etc を同期 (/etc/state-directories.json もここで実体化)
@@ -119,7 +121,7 @@ fn run_switch(core: &Core, keep_kernel_bound: bool) -> io::Result<()> {
     }
 
     // 8. ユーザー s6-rc の更新と稼働中セッションのリロード
-    if let Err(e) = s6_setup::setup_user_s6(true) {
+    if let Err(e) = s6_setup::setup_user_s6(true, old.as_ref(), core) {
         eprintln!("neet-activate: [switch] warning: failed to update user s6: {e}");
     }
 
@@ -162,7 +164,7 @@ fn run(core: &Core) -> io::Result<()> {
     net_setup::setup_existing_network()?;
 
     // ユーザー s6-rc DB を /var/lib に事前配置
-    if let Err(e) = s6_setup::setup_user_s6(false) {
+    if let Err(e) = s6_setup::setup_user_s6(false, None, core) {
         eprintln!("neet-activate: warning: failed to setup user s6: {e}");
     }
 

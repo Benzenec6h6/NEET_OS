@@ -32,11 +32,26 @@ if [ "$mode" = sync ]; then
   exit 0
 fi
 
+conv="${NEET_S6_CONV:-}"
+[ -n "$conv" ] && [ -s "$conv" ] || conv=""
+
+rc=0
 # update: svscanが生きていて、liveが初期化済みの場合のみ
 if [ -p "$XDG_RUNTIME_DIR/service/.s6-svscan/control" ] && [ -e "$live/compiled" ]; then
   old="$(readlink -f "$live/compiled")"
-  if [ "$old" != "$gen" ]; then
-    s6-rc-update -t 10000 -l "$live" "$gen"
+  if [ "$old" != "$gen" ] || [ -n "$conv" ]; then
+    if [ -n "$conv" ]; then
+      s6-rc-update -l "$live" -f "$conv" "$gen" || rc=$?
+      case "$rc" in
+        3|5|6)
+          echo "neet-user-s6-sync: conversion file rejected (exit $rc); retrying without it" >&2
+          rc=0
+          s6-rc-update -l "$live" "$gen" || rc=$?
+          ;;
+      esac
+    else
+      s6-rc-update -l "$live" "$gen" || rc=$?
+    fi
   fi
 fi
 
@@ -47,3 +62,6 @@ for d in "$root"/*/; do
   [ -L "$d" ] && continue
   [ "$d" = "$gen" ] || [ "$d" = "$keep_live" ] || rm -rf "$d"
 done
+
+# 1,2 は DB が切り替わった上での一部失敗/タイムアウト。GC まで済ませてから伝える
+[ "$rc" -eq 0 ] || { echo "neet-user-s6-sync: s6-rc-update exited with $rc" >&2; exit "$rc"; }
