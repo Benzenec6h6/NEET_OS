@@ -1,4 +1,5 @@
 pub mod flatpak;
+pub mod mount;
 pub mod packages;
 pub mod s6;
 pub mod state;
@@ -36,6 +37,8 @@ pub fn print_full_diff(old_core: Option<&Core>, new_core: &Core) -> Result<()> {
 
     if let Some(old) = old_core {
         packages::diff_packages(&old.system_path(), &new_core.system_path())?;
+        println!();
+        mount::diff_mount_plan(&old.etc(), &new_core.etc())?;
         println!();
         flatpak::diff_flatpak(&old.etc(), &new_core.etc())?;
         println!();
