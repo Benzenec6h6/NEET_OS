@@ -83,7 +83,6 @@ fn main() {
 /// 稼働中の動的切り替え（rebuild switch 用）
 fn run_switch(core: &Core, keep_kernel_bound: bool) -> io::Result<()> {
     core.validate()?;
-    // 旧世代は /etc の同期と current-system の張り替えより前に控える
     let old = Core::load(Path::new("/run/current-system")).ok();
     println!("neet-activate: [switch] updating system configuration...");
 
@@ -93,6 +92,9 @@ fn run_switch(core: &Core, keep_kernel_bound: bool) -> io::Result<()> {
 
     // 2. /run/current-system を新しい core に張り替える
     atomic_symlink(&core.path, Path::new("/run/current-system"))?;
+    if let Err(e) = fs_setup::setup_cgroup_plan() {
+        eprintln!("neet-activate: [switch] warning: failed to apply cgroup plan: {e}");
+    }
 
     // ★ 3. 宣言されたディレクトリ群を一括適用（新ユーザーの /home や新サービスの /var/lib/* など）
     fs_setup::setup_state_directories()?;

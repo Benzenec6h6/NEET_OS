@@ -1,3 +1,4 @@
+pub mod cgroup;
 pub mod flatpak;
 pub mod kernel_modules;
 pub mod mount;
@@ -41,12 +42,16 @@ pub fn print_full_diff(old_core: Option<&Core>, new_core: &Core) -> Result<()> {
         println!();
         mount::diff_mount_plan(&old.etc(), &new_core.etc())?;
         println!();
+        cgroup::diff_cgroups(&old.etc(), &new_core.etc())?;
+        println!();
         kernel_modules::diff_kernel_modules(&old.etc(), &new_core.etc())?;
         println!();
         flatpak::diff_flatpak(&old.etc(), &new_core.etc())?;
         println!();
         s6::diff_system_s6(&old.etc(), &new_core.etc())?;
         s6::render_plan(&s6::plan_system(Some(old), booted.as_ref(), new_core));
+        println!();
+        s6::diff_user_s6(&old.etc(), &new_core.etc())?;
         println!();
         state::diff_state_directories(&old.etc(), &new_core.etc())?;
         println!();

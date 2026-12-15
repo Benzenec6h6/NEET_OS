@@ -132,7 +132,6 @@ pub fn setup_cgroup_plan() -> io::Result<()> {
         let gid = resolve_gid(&entry.group);
         if uid.is_some() || gid.is_some() {
             let _ = std::os::unix::fs::chown(path, uid, gid);
-            // 一般ユーザーが自分を所属させられるように cgroup.procs も chown
             let procs = path.join("cgroup.procs");
             if procs.exists() {
                 let _ = std::os::unix::fs::chown(&procs, uid, gid);
@@ -140,16 +139,26 @@ pub fn setup_cgroup_plan() -> io::Result<()> {
         }
 
         // 3. コントローラーの委譲 (subtree_control)
-        // ※ 親がプロセスを持っていない空の状態で書き込む必要があります
         if let Some(controllers) = entry.subtree_control {
             let subtree_path = path.join("cgroup.subtree_control");
-            let _ = fs::write(subtree_path, controllers);
+            if let Err(e) = fs::write(&subtree_path, &controllers) {
+                // EBUSY などの場合は警告を出して再起動を促す
+                eprintln!(
+                    "neet-activate: warning: failed to write '{}' to {}: {} (reboot or service restart may be required)",
+                    controllers, subtree_path.display(), e
+                );
+            }
         }
 
         // 4. 個別パラメータ (pids.max など)
         for (key, value) in entry.settings {
-            let setting_path = path.join(key);
-            let _ = fs::write(setting_path, value);
+            let setting_path = path.join(&key);
+            if let Err(e) = fs::write(&setting_path, &value) {
+                eprintln!(
+                    "neet-activate: warning: failed to write '{}' to {}: {} (reboot may be required)",
+                    value, setting_path.display(), e
+                );
+            }
         }
     }
 
