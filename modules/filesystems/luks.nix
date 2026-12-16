@@ -55,7 +55,14 @@ with lib; let
         secretPath = "/etc/secrets/${dev.keySecret}.age";
       in ''
         echo "NEET OS Stage 1: Attempting TPM 2.0 unlock for ${dev.name}..."
-        if [ -f "${secretPath}" ] && /bin/neet-secret print --tpm "${secretPath}" 2>/dev/null \
+        echo "NEET OS Stage 1: Checking TPM devices: $(ls -d /dev/tpm* 2>/dev/null || echo 'NONE')"
+
+        if [ ! -f "${secretPath}" ]; then
+            echo "NEET OS Stage 1: [ERROR] Secret file ${secretPath} not found in initrd!"
+        fi
+
+        # 2>/dev/null を削除して、neet-secret のエラーを画面に出す
+        if [ -f "${secretPath}" ] && /bin/neet-secret print --tpm "${secretPath}" \
             | cryptsetup open ${argsStr} --key-file - "${dev.device}" "${dev.name}"; then
             echo "NEET OS Stage 1: Successfully unlocked ${dev.name} with TPM 2.0!"
         else
