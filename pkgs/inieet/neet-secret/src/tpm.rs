@@ -64,17 +64,24 @@ pub fn load_tpm_identity(nv_index_raw: u32) -> Result<Box<dyn age::Identity>> {
         .nv_read(NvAuth::NvIndex(nv_handle), nv_handle, 128, 0)
         .context("Failed to read age secret key from TPM NVRAM")?;
 
-    // ★ 修正: 0x00 だけでなく、0xFF や改行、非ASCII文字が出現した時点で打ち切る
-    // (または age 鍵として有効な文字 [A-Za-z0-9-] だけを抽出する)
-    let valid_bytes = match raw_data
+    let prefix = b"AGE-SECRET-KEY-1";
+    let start_pos = raw_data
+        .windows(prefix.len())
+        .position(|w| w == prefix)
+        .ok_or_else(|| {
+            anyhow!(
+                "AGE-SECRET-KEY-1 not found in TPM NVRAM buffer (raw: {:02x?})",
+                raw_data.as_slice()
+            )
+        })?;
+
+    let candidate = &raw_data[start_pos..];
+    let valid_len = candidate
         .iter()
         .position(|&b| !b.is_ascii_alphanumeric() && b != b'-')
-    {
-        Some(pos) => &raw_data[..pos],
-        None => raw_data.as_slice(),
-    };
+        .unwrap_or(candidate.len());
 
-    let key_str = std::str::from_utf8(valid_bytes)
+    let key_str = std::str::from_utf8(&candidate[..valid_len])
         .context("TPM NVRAM data is not valid UTF-8 string")?
         .trim();
 
