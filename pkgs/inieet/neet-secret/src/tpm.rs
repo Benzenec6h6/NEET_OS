@@ -64,9 +64,12 @@ pub fn load_tpm_identity(nv_index_raw: u32) -> Result<Box<dyn age::Identity>> {
         .nv_read(NvAuth::NvIndex(nv_handle), nv_handle, 128, 0)
         .context("Failed to read age secret key from TPM NVRAM")?;
 
-    // ★ 修正点2: NULLバイト (0x00) や余計な改行・空白を完全に切り捨てる
-    // 最初の NULL バイトが出現した位置まででスライスを打ち切る
-    let valid_bytes = match raw_data.iter().position(|&b| b == 0) {
+    // ★ 修正: 0x00 だけでなく、0xFF や改行、非ASCII文字が出現した時点で打ち切る
+    // (または age 鍵として有効な文字 [A-Za-z0-9-] だけを抽出する)
+    let valid_bytes = match raw_data
+        .iter()
+        .position(|&b| !b.is_ascii_alphanumeric() && b != b'-')
+    {
         Some(pos) => &raw_data[..pos],
         None => raw_data.as_slice(),
     };
