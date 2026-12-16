@@ -150,9 +150,12 @@ in {
     boot.initrd.availableKernelModules = [
       "dm_mod"
       "dm_crypt"
-      "aes"
-      "sha256"
+      "cryptd"
+      "crypto_simd"
+      "aesni_intel"
       "xts"
+      "sha256"
+      "sha512"
     ];
 
     # 3. mdev.conf に dm デバイス用のパーミッションを追加
