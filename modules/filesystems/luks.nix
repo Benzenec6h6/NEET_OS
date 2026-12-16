@@ -149,13 +149,16 @@ in {
     # 2. 必要なカーネルモジュール（暗号アルゴリズムと device-mapper）
     boot.initrd.availableKernelModules = [
       "dm_mod"
-      "dm_crypt"
       "cryptd"
-      "crypto_simd"
       "aesni_intel"
       "xts"
+      "cbc"
       "sha256"
       "sha512"
+      "crypto_engine"
+      "encrypted_keys"
+      "trusted"
+      "dm_crypt"
     ];
 
     # 3. mdev.conf に dm デバイス用のパーミッションを追加
