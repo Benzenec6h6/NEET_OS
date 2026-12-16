@@ -80,6 +80,7 @@
 
     # LUKS 専用フィールド
     inherit luksName;
+    inherit (c) keySecret;
     extraLuksArgs = c.extraLuksArgs or [];
     content =
       if isLuks && c.content != null
