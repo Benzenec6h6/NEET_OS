@@ -1,7 +1,6 @@
 use anyhow::{anyhow, Context, Result};
 use std::str::FromStr;
 use tss_esapi::{
-    attributes::SessionAttributesBuilder,
     constants::SessionType,
     handles::{NvIndexHandle, NvIndexTpmHandle, TpmHandle},
     interface_types::{
@@ -27,11 +26,6 @@ pub fn load_tpm_identity(nv_index_raw: u32) -> Result<Box<dyn age::Identity>> {
         .context("Failed to retrieve ESYS handle for NV index from TPM")?;
     let nv_handle = NvIndexHandle::from(esys_handle);
 
-    let (session_attrs, session_attrs_mask) = SessionAttributesBuilder::new()
-        .with_decrypt(true)
-        .with_encrypt(true)
-        .build();
-
     let session = ctx
         .start_auth_session(
             None,
@@ -41,25 +35,21 @@ pub fn load_tpm_identity(nv_index_raw: u32) -> Result<Box<dyn age::Identity>> {
             SymmetricDefinition::AES_256_CFB,
             HashingAlgorithm::Sha256,
         )
-        .context("Failed to start TPM policy session")?;
+        .context("Failed to start TPM policy session")?
+        .ok_or_else(|| anyhow!("Expected auth session handle"))?;
 
-    let session_handle = session.ok_or_else(|| anyhow!("Expected auth session handle"))?;
-    ctx.tr_sess_set_attributes(session_handle, session_attrs, session_attrs_mask)?;
-
-    // ★ 修正点1: まずは PCR 7 (セキュアブート状態) のみに絞る
-    // (rebuild で UKI が更新されてもアンシール不能にならないようにするため)
     let pcr_selection = PcrSelectionListBuilder::new()
         .with_selection(HashingAlgorithm::Sha256, &[PcrSlot::Slot7])
         .build()
         .context("Failed to build PCR selection")?;
 
-    let policy_session = PolicySession::try_from(session_handle)
+    let policy_session = PolicySession::try_from(session)
         .context("Failed to convert AuthSession to PolicySession")?;
     ctx.policy_pcr(policy_session, Digest::default(), pcr_selection)
         .context("TPM PCR policy check failed (PCR 7 mismatch)")?;
 
-    // 3. NVRAM からデータを読み出し
-    ctx.set_sessions((Some(session_handle), None, None));
+    // 3. NVRAM からデータを読み出し（余計な属性をつけず session を直接渡す）
+    ctx.set_sessions((Some(session), None, None));
     let raw_data = ctx
         .nv_read(NvAuth::NvIndex(nv_handle), nv_handle, 128, 0)
         .context("Failed to read age secret key from TPM NVRAM")?;
