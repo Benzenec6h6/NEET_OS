@@ -21,6 +21,7 @@
     set -euo pipefail
 
     export PATH="${lib.makeBinPath [
+      liminePkg
       pkgs.efibootmgr
       pkgs.coreutils
       pkgs.util-linux
