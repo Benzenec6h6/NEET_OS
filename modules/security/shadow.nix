@@ -43,6 +43,13 @@ in {
     environment.systemPackages = [pkgs.shadow];
     neet.gids.shadow = lib.mkDefault 15;
 
+    assertions =
+      mapAttrsToList (name: u: {
+        assertion = config.neet.secrets ? ${u.hashedPasswordSecret};
+        message = "neet.users.${name}.hashedPasswordSecret '${u.hashedPasswordSecret}' に対応する neet.secrets が定義されていません。";
+      })
+      usersWithSecret;
+
     # 1. ベースとなる /etc/shadow の生成
     environment.etc."shadow" = {
       text = concatStringsSep "\n" (mapAttrsToList mkShadowLine cfg) + "\n";
@@ -50,23 +57,17 @@ in {
     };
 
     # 2. シークレットを使うユーザーが存在する場合のみ、s6-rc ワンショットサービスを定義
-    system.s6-rc.services = mkIf (usersWithSecret != {}) {
-      apply-shadow-secrets = {
+    system.s6-rc.services = {
+      # 対象者がいる時だけこの属性が有効化される
+      apply-shadow-secrets = mkIf (usersWithSecret != {}) {
         type = "oneshot";
         format = "sh";
         autoStart = true;
-        # neet-secret による復号完了を待ってから動かす
         dependencies = ["secrets"];
 
         up = ''
-          # /etc/shadow が Nix store へのシンボリックリンクだった場合、
-          # 実体コピーに安全に置き換えて書き込み可能にする
           if [ -L /etc/shadow ]; then
-            # ★ 改善: リンク先を確定パスの readlink で解決
             _store_target=$(${core}/bin/readlink -f /etc/shadow)
-
-            # ★ 改善: 一時ファイルを作成して権限を 0600 に設定してから mv で不可分に入れ替える
-            # (一瞬たりとも /etc/shadow が消えたり不用意な権限で露出するのを防ぐ)
             ${core}/bin/cp "$_store_target" /etc/shadow.tmp
             ${core}/bin/chmod 0600 /etc/shadow.tmp
             ${core}/bin/mv -f /etc/shadow.tmp /etc/shadow
@@ -76,6 +77,12 @@ in {
         '';
 
         down = "";
+      };
+
+      # 認証の準備完了を表すバンドル
+      user-accounts = {
+        type = "bundle";
+        contents = optional (usersWithSecret != {}) "apply-shadow-secrets";
       };
     };
   };

@@ -86,7 +86,7 @@ in {
       type = "longrun";
       autoStart = false;
       dependencies =
-        ["dbus"]
+        ["dbus" "user-accounts"]
         ++ optional config.services.seatd.enable "seatd"
         ++ optional config.services.sessiond.enable "sessiond"
         ++ optional config.services.sessiond-uaccess.enable "sessiond-uaccess";

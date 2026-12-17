@@ -24,6 +24,7 @@
       type = "longrun";
       onSwitch = "never";
       log.enable = false;
+      dependencies = ["user-accounts"];
       run = ''
         #!/bin/execlineb -P
         ${pkgs.util-linux}/bin/agetty ${autologinFlag}--noclear ${tty} linux
@@ -43,6 +44,7 @@
       type = "longrun";
       onSwitch = "never";
       log.enable = false;
+      dependencies = ["user-accounts"];
       run = ''
         #!/bin/execlineb -P
         ${pkgs.util-linux}/bin/agetty ${autologinFlag}--keep-baud ${dev} ${speed} vt220

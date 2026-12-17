@@ -335,7 +335,7 @@ in {
       "sshd" = {
         type = "longrun";
         autoStart = cfg.startOnBoot;
-        dependencies = ["sshd-prepare" "syslog"];
+        dependencies = ["sshd-prepare" "syslog" "user-accounts"];
         run = ''
           #!/bin/sh
           exec ${cfg.package}/bin/sshd -D -f /etc/ssh/sshd_config
