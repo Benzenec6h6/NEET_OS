@@ -20,13 +20,25 @@ in {
       default = "/var/lib/sbctl/keys/db/db.pem";
       description = "セキュアブート証明書 (db.pem) のパス";
     };
+
+    # TPM ポリシー署名用の専用鍵ペア
+    tpmPolicyKeyPath = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/sbctl/keys/tpm-pcr.key";
+      description = "TPM PolicyAuthorize 署名用秘密鍵 (RSA 2048) のパス";
+    };
+
+    tpmPolicyPubPath = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/sbctl/keys/tpm-pcr.pub.pem";
+      description = "TPM PolicyAuthorize 検証用公開鍵 (PEM) のパス";
+    };
   };
 
   config = lib.mkIf cfg.enable {
     # セキュアブートが有効なら、自動的に UKI を有効化する
     boot.uki.enable = lib.mkDefault true;
 
-    # 万が一、ユーザーが明示的に uki.enable = false にしていたらエラーで弾く
     assertions = [
       {
         assertion = config.boot.uki.enable;
@@ -38,6 +50,7 @@ in {
     environment.systemPackages = [
       pkgs.sbctl
       pkgs.sbsigntool
+      pkgs.openssl
     ];
 
     system.stateDirectories = [
