@@ -16,6 +16,10 @@
     lib.optionalString (config.boot.loader.generationLimit != null)
     "--max-generations ${toString config.boot.loader.generationLimit}";
 
+  tpmFlags =
+    lib.optionalString config.boot.secureBoot.enable
+    "--tpm-key '${toString config.boot.secureBoot.tpmPolicyKeyPath}' --tpm-pub '${toString config.boot.secureBoot.tpmPolicyPubPath}'";
+
   installBootloader = pkgs.writeShellScript "install-efistub" ''
     set -euo pipefail
 
@@ -24,10 +28,11 @@
       pkgs.coreutils
       pkgs.util-linux
       pkgs.sbsigntool
+      pkgs.systemd
     ]}:$PATH"
 
     echo "==> [install-efistub] 1/2: Synchronizing payloads to ESP..."
-    ${espSync}/bin/esp-sync ${sbFlags} ${limitFlags} "${cfg.bootDir}"
+    ${espSync}/bin/esp-sync ${sbFlags} ${tpmFlags} ${limitFlags} "$BOOT_DIR"
 
     echo "==> [install-efistub] 2/2: Synchronizing UEFI NVRAM entries..."
     exec ${efistubSync}/bin/efistub-sync \

@@ -17,6 +17,10 @@
     lib.optionalString (config.boot.loader.generationLimit != null)
     "--max-generations ${toString config.boot.loader.generationLimit}";
 
+  tpmFlags =
+    lib.optionalString config.boot.secureBoot.enable
+    "--tpm-key '${toString config.boot.secureBoot.tpmPolicyKeyPath}' --tpm-pub '${toString config.boot.secureBoot.tpmPolicyPubPath}'";
+
   installBootloader = pkgs.writeShellScript "install-limine" ''
     set -euo pipefail
 
@@ -26,13 +30,14 @@
       pkgs.coreutils
       pkgs.util-linux
       pkgs.sbsigntool
+      pkgs.systemd
     ]}:$PATH"
 
     BOOT_DIR="${cfg.bootDir}"
     LIMINE_PKG="${liminePkg}"
 
     echo "==> [install-limine] 1/2: Synchronizing payloads to ESP..."
-    ${espSync}/bin/esp-sync ${sbFlags} ${limitFlags} "$BOOT_DIR"
+    ${espSync}/bin/esp-sync ${sbFlags} ${tpmFlags} ${limitFlags} "$BOOT_DIR"
 
     echo "==> [install-limine] 2/2: Updating Limine binaries, config and NVRAM..."
     exec ${limineInstall}/bin/limine-install \

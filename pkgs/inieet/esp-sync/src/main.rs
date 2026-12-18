@@ -11,6 +11,8 @@ struct Opts {
     profiles_dir: PathBuf,
     key: Option<PathBuf>,
     cert: Option<PathBuf>,
+    tpm_key: Option<PathBuf>,
+    tpm_pub: Option<PathBuf>,
     max_generations: Option<usize>,
     gc_only: bool,
 }
@@ -21,6 +23,8 @@ fn parse_args() -> Result<Opts, String> {
     let mut profiles_dir = PathBuf::from(generation::PROFILES);
     let mut key = None;
     let mut cert = None;
+    let mut tpm_key = None;
+    let mut tpm_pub = None;
     let mut max_generations = None;
     let mut gc_only = false;
 
@@ -40,6 +44,16 @@ fn parse_args() -> Result<Opts, String> {
             "--cert" => {
                 cert = Some(PathBuf::from(
                     args.next().ok_or("esp-sync: missing value for --cert")?,
+                ));
+            }
+            "--tpm-key" => {
+                tpm_key = Some(PathBuf::from(
+                    args.next().ok_or("esp-sync: missing value for --tpm-key")?,
+                ));
+            }
+            "--tpm-pub" => {
+                tpm_pub = Some(PathBuf::from(
+                    args.next().ok_or("esp-sync: missing value for --tpm-pub")?,
                 ));
             }
             "--max-generations" => {
@@ -68,7 +82,7 @@ fn parse_args() -> Result<Opts, String> {
     }
 
     let boot_dir = boot_dir.ok_or(
-        "usage: esp-sync [--profiles <dir>] [--key <db.key>] [--cert <db.crt>] [--max-generations <N>] [--gc-only] <boot-dir>",
+        "usage: esp-sync [--profiles <dir>] [--key <db.key>] [--cert <db.crt>] [--tpm-key <key>] [--tpm-pub <pem>] [--max-generations <N>] [--gc-only] <boot-dir>",
     )?;
 
     Ok(Opts {
@@ -76,6 +90,8 @@ fn parse_args() -> Result<Opts, String> {
         profiles_dir,
         key,
         cert,
+        tpm_key,
+        tpm_pub,
         max_generations,
         gc_only,
     })
@@ -129,16 +145,69 @@ fn estimate_missing_payload_bytes(
     Ok(total)
 }
 
+fn sign_pcr11_if_needed(
+    kernel: &Path,
+    initrd: Option<&Path>,
+    cmdline: &str,
+    dest_sig: &Path,
+    tpm_key: Option<&Path>,
+    tpm_pub: Option<&Path>,
+) -> io::Result<()> {
+    let (Some(key), Some(pubkey)) = (tpm_key, tpm_pub) else {
+        return Ok(());
+    };
+
+    if !key.exists() || !pubkey.exists() {
+        return Ok(());
+    }
+
+    // 既に存在していればスキップ (キャッシュ)
+    if dest_sig.exists() {
+        return Ok(());
+    }
+
+    let initrd_path = initrd
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing initrd for UKI"))?;
+
+    println!(
+        "esp-sync: signing PCR 11 measurement for UKI -> {}",
+        dest_sig.display()
+    );
+
+    // systemd-measure sign の実行
+    let output = Command::new("systemd-measure")
+        .arg("sign")
+        .arg(format!("--linux={}", kernel.display()))
+        .arg(format!("--initrd={}", initrd_path.display()))
+        .arg(format!("--cmdline={cmdline}"))
+        .arg("--osrel=/etc/os-release")
+        .arg("--bank=sha256")
+        .arg(format!("--private-key={}", key.display()))
+        .arg(format!("--public-key={}", pubkey.display()))
+        .output()
+        .map_err(|e| {
+            io::Error::new(
+                io::ErrorKind::Other,
+                format!("failed to execute systemd-measure: {e}"),
+            )
+        })?;
+
+    if !output.status.success() {
+        let err_msg = String::from_utf8_lossy(&output.stderr);
+        return Err(io::Error::new(
+            io::ErrorKind::Other,
+            format!("systemd-measure sign failed: {err_msg}"),
+        ));
+    }
+
+    atomic::atomic_write(dest_sig, &output.stdout, 0o644)?;
+    Ok(())
+}
+
 fn main() -> io::Result<()> {
     let opts = match parse_args() {
         Ok(o) => o,
         Err(msg) => {
-            if msg == "help" {
-                println!(
-                    "usage: esp-sync [--profiles <dir>] [--key <db.key>] [--cert <db.crt>] [--max-generations <N>] [--gc-only] <boot-dir>"
-                );
-                std::process::exit(0);
-            }
             eprintln!("{msg}");
             std::process::exit(1);
         }
@@ -153,42 +222,24 @@ fn main() -> io::Result<()> {
 
     println!("esp-sync: target ESP at {}", opts.boot_dir.display());
 
-    // 1. 標準ディレクトリの担保
     let efi_linux_dir = opts.boot_dir.join("EFI/Linux");
     let kernels_dir = opts.boot_dir.join("kernels");
     fs::create_dir_all(&efi_linux_dir)?;
     fs::create_dir_all(&kernels_dir)?;
 
-    // 2. プロファイルから世代一覧を取得（上限が指定されていれば最新 N 世代に制限）
-    println!(
-        "esp-sync: scanning profiles at {}",
-        opts.profiles_dir.display()
-    );
     let (generations, skipped) =
         generation::list_limited(&opts.profiles_dir, opts.max_generations)?;
     for (num, err) in skipped {
         eprintln!("esp-sync: warning: skipped generation {num}: {err}");
     }
-    println!(
-        "esp-sync: keeping {} generation(s){}",
-        generations.len(),
-        opts.max_generations
-            .map(|n| format!(" (limit: {n})"))
-            .unwrap_or_default()
-    );
 
     if generations.is_empty() {
-        eprintln!(
-            "esp-sync: [WARNING] no generations found in {}",
-            opts.profiles_dir.display()
-        );
-        eprintln!("esp-sync: [WARNING] skipping payload sync/cleanup");
+        eprintln!("esp-sync: [WARNING] no generations found, skipping sync");
         return Ok(());
     }
 
-    // 3. 古い世代・残留一時ファイルの削除を【配置より先】に実行 (GC)
+    // 古い世代のクリーンアップ (GC)
     let active_gens: HashSet<u32> = generations.iter().map(|g| g.number).collect();
-
     for removed in neet_core::cleanup::cleanup_stale_generation_files(&efi_linux_dir, &active_gens)?
     {
         println!("esp-sync: removed obsolete file {}", removed.display());
@@ -198,11 +249,9 @@ fn main() -> io::Result<()> {
     }
 
     if opts.gc_only {
-        println!("esp-sync: GC-only mode completed successfully");
         return Ok(());
     }
 
-    // 4. 空き容量の事前チェック
     let needed = estimate_missing_payload_bytes(&generations, &efi_linux_dir, &kernels_dir)?;
     if needed > 0 {
         if let Some(avail) = available_bytes(&opts.boot_dir) {
@@ -223,7 +272,7 @@ fn main() -> io::Result<()> {
         }
     }
 
-    // 5. 各世代の boot.json を読み取り、新しい順で ESP へ配置
+    // ペイロードの同期と署名
     let (resolved_key, resolved_cert) = neet_core::secureboot::resolve_signing_pair(
         opts.key.as_deref(),
         opts.cert.as_deref(),
@@ -233,26 +282,35 @@ fn main() -> io::Result<()> {
 
     for gen in &generations {
         let Some(spec) = gen.bootspec()? else {
-            eprintln!(
-                "esp-sync: warning: boot.json not found in {}, skipping generation {}",
-                gen.toplevel.display(),
-                gen.number
-            );
             continue;
         };
 
         if let Some(ref uki_src) = spec.uki {
             let uki_filename = gen.uki_name();
-            let dest = efi_linux_dir.join(&uki_filename);
+            let dest_uki = efi_linux_dir.join(&uki_filename);
+            let dest_pcr_sig = efi_linux_dir.join(format!("{}.pcr.json", uki_filename));
 
+            // 1. UKI の配置とセキュアブート署名
             neet_core::secureboot::install_and_sign_efi_cached(
                 Path::new(uki_src),
-                &dest,
+                &dest_uki,
                 resolved_key,
                 resolved_cert,
                 Some("esp-sync"),
             )?;
+
+            // 2. UKI の PCR 11 予測と署名
+            let cmdline = format!("init={} {}", spec.init, spec.kernel_params.join(" "));
+            sign_pcr11_if_needed(
+                Path::new(&spec.kernel),
+                spec.initrd.as_ref().map(|p| Path::new(p)),
+                &cmdline,
+                &dest_pcr_sig,
+                opts.tpm_key.as_deref(),
+                opts.tpm_pub.as_deref(),
+            )?;
         } else {
+            // (非 UKI 用の既存フォールバックコード)
             let vmlinuz_filename = gen.kernel_name();
             let dest_kernel = kernels_dir.join(&vmlinuz_filename);
             if atomic::atomic_copy_if_changed(Path::new(&spec.kernel), &dest_kernel, 0o755)? {
