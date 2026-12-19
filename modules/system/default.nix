@@ -111,7 +111,7 @@ in {
 
   options = {
     system.build = lib.mkOption {
-      type = lib.types.attrsOf lib.types.raw;
+      type = lib.types.lazyAttrsOf lib.types.raw;
       default = {};
       description = "システム全体のビルド成果物を格納する属性セット";
     };
