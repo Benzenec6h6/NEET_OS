@@ -174,12 +174,29 @@ fn sign_pcr11_if_needed(
         dest_sig.display()
     );
 
+    // ★ cmdline を一時ファイルに書き出す (NULL終端を付与)
+    let tmp_cmdline_path = dest_sig.with_extension("cmdline.tmp");
+    let mut cmdline_bytes = cmdline.as_bytes().to_vec();
+    if !cmdline_bytes.ends_with(b"\0") {
+        cmdline_bytes.push(b'\0');
+    }
+    fs::write(&tmp_cmdline_path, cmdline_bytes)?;
+
+    // 一時ファイル削除用のクリーンアップガード (スコープを抜けると削除される)
+    struct FileGuard<'a>(&'a Path);
+    impl<'a> Drop for FileGuard<'a> {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(self.0);
+        }
+    }
+    let _guard = FileGuard(&tmp_cmdline_path);
+
     // systemd-measure sign の実行
     let output = Command::new("systemd-measure")
         .arg("sign")
         .arg(format!("--linux={}", kernel.display()))
         .arg(format!("--initrd={}", initrd_path.display()))
-        .arg(format!("--cmdline={cmdline}"))
+        .arg(format!("--cmdline={}", tmp_cmdline_path.display()))
         .arg("--osrel=/etc/os-release")
         .arg("--bank=sha256")
         .arg(format!("--private-key={}", key.display()))
