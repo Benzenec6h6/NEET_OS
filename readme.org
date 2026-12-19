@@ -141,13 +141,23 @@ NEET_OS is under active development. The following features are currently being 
 - **Intelligent Impact Analysis (=neet-helper=):**
   - Implement static dependency evaluation during builds to classify changes into three action levels:
     1. *Seamless (Live Switch):* Safely reload running services with zero user disruption.
-    2. *Relogin Required:* Prompt session restart when Wayland, PAM, or core session environments change.
-    3. *Reboot Required:* Block live switching and require a reboot when the kernel, initrd, firmware, or graphic drivers change.
-- **Per-User Isolated s6-rc Services:**
-  - Decouple user service definitions, allowing individual users to declare and supervise their own dedicated s6-rc services and dependency trees independently from the global system database.
+    2. *Reboot Required:* Block live switching and require a reboot when the kernel, initrd, firmware, or graphic drivers change.
+- **Safe Switch Policy & Impact Reporting (=neet-helper= / =neet-activate=):**
+  - Instead of attempting risky session restarts (relogin prompts), NEET_OS classifies changes into two paths:
+    1. *Seamless (Live Switch):* Safely switch services that can restart cleanly without disrupting the running session.
+    2. *Held / Reboot Required:* Freeze unsafe services (including transitive dependencies of =on-switch = never= services) as well as kernel/initrd/firmware/driver updates, explain *why* each item was held, and prompt for a reboot.
 - **Automated Lifecycle Management:**
   - Deep integration between =neet-helper= and =fcron= to enable automated, non-intrusive background updates and declarative garbage collection (=neet os gc=).
 
 * Disclaimer
 
 NEET_OS is an experimental, actively developed personal operating system. Configuration interfaces, internal modules, and APIs are subject to breaking changes.
+
+* Credits & Acknowledgments
+
+Some modules and design ideas were adapted from [[https://github.com/...][finix]] (MIT License).
+See [[file:THIRD_PARTY_LICENSES][THIRD_PARTY_LICENSES]] for third-party license notices.
+
+* License
+
+This project is licensed under the MIT License - see the [[file:LICENSE][LICENSE]] file for details.
