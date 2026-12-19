@@ -35,7 +35,7 @@ cleanup() {
 trap cleanup EXIT
 
 # 1. 公開鍵を TPM 形式としてロードして「鍵の名前 (Key Name)」を抽出
-tpm2_loadexternal -C o -u "$TPM_PUB_KEY" -c "$TMP_DIR/signing_key.ctx" -n "$TMP_DIR/signing_key.name"
+tpm2_loadexternal -C o -G rsa -u "$TPM_PUB_KEY" -c "$TMP_DIR/signing_key.ctx" -n "$TMP_DIR/signing_key.name"
 
 # 2. Trial セッションを開始
 tpm2_startauthsession -S "$TMP_DIR/session.ctx"

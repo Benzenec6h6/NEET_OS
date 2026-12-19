@@ -73,6 +73,7 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
         .map_err(|e| anyhow!("Failed to build PublicRsaParameters: {:?}", e))?;
 
     let obj_attrs = ObjectAttributesBuilder::new()
+        .with_decrypt(true) // ★ 追加 (0x40040 -> 0x60040)
         .with_sign_encrypt(true)
         .with_user_with_auth(true)
         .build()
@@ -115,6 +116,7 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
     let key_name = ctx
         .tr_get_name(signing_key_handle.into())
         .context("Failed to get TPM key name for signing key")?;
+    println!("neet-secret: key_name = {}", hex::encode(key_name.value()));
 
     // 5. ポリシーセッションを開始
     let session = ctx
