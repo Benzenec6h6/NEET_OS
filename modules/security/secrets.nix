@@ -253,6 +253,7 @@ in {
         type = "oneshot";
         format = "sh";
         autoStart = true;
+        onSwitch = "never";
         dependencies = optional (secCfg.backend == "ssh" && (config.services.openssh.enable or false)) "sshd-prepare";
 
         up =
