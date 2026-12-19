@@ -24,13 +24,12 @@
   installBootloader = pkgs.writeShellScript "install-limine" ''
     set -euo pipefail
 
-    export PATH="${lib.makeBinPath [
+    export PATH="${pkgs.systemd}/lib/systemd:${lib.makeBinPath [
       liminePkg
       pkgs.efibootmgr
       pkgs.coreutils
       pkgs.util-linux
       pkgs.sbsigntool
-      pkgs.systemd
     ]}:$PATH"
 
     BOOT_DIR="${cfg.bootDir}"
