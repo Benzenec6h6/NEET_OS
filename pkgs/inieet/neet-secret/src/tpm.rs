@@ -11,7 +11,7 @@ use std::str::FromStr;
 use tss_esapi::{
     attributes::ObjectAttributesBuilder,
     constants::SessionType,
-    handles::{NvIndexHandle, NvIndexTpmHandle, TpmHandle},
+    handles::{NvIndexHandle, NvIndexTpmHandle, SessionHandle, TpmHandle},
     interface_types::{
         algorithm::HashingAlgorithm,
         key_bits::RsaKeyBits,
@@ -68,12 +68,12 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
     let rsa_params = PublicRsaParametersBuilder::new()
         .with_scheme(RsaScheme::Null)
         .with_key_bits(RsaKeyBits::Rsa2048)
-        .with_exponent(RsaExponent::default())
+        .with_exponent(RsaExponent::create(65537)?)
         .build()
         .map_err(|e| anyhow!("Failed to build PublicRsaParameters: {:?}", e))?;
 
     let obj_attrs = ObjectAttributesBuilder::new()
-        .with_decrypt(true) // ★ 追加 (0x40040 -> 0x60040)
+        .with_decrypt(true)
         .with_sign_encrypt(true)
         .with_user_with_auth(true)
         .build()
@@ -220,7 +220,7 @@ fn find_pcr_signature(ctx: &mut TssContext) -> Result<(String, String)> {
 
     // ★ 戻り値は 3 要素のタプル: (_counter, _selected_pcrs, digest_list)
     let (_, _, digest_list) = ctx
-        .pcr_read(pcr11_selection)
+        .pcr_read(pcr11_selection.clone())
         .context("Failed to read hardware PCR 11")?;
 
     let current_pcr11_digest = digest_list
@@ -229,6 +229,31 @@ fn find_pcr_signature(ctx: &mut TssContext) -> Result<(String, String)> {
         .ok_or_else(|| anyhow!("PCR 11 value not returned by TPM"))?;
     let current_pcr11_hex = hex::encode(current_pcr11_digest.value());
     println!("neet-secret: current hardware PCR 11 = {current_pcr11_hex}");
+
+    // ★ 現在の PCR 11 から期待される PolicyPCR(11) ダイジェストを Trial セッションで算出
+    let trial_session = ctx
+        .start_auth_session(
+            None,
+            None,
+            None,
+            SessionType::Trial,
+            SymmetricDefinition::AES_256_CFB,
+            HashingAlgorithm::Sha256,
+        )
+        .context("Failed to start TPM trial session")?
+        .ok_or_else(|| anyhow!("Expected trial session handle"))?;
+
+    let trial_policy = PolicySession::try_from(trial_session)
+        .context("Failed to convert trial session to PolicySession")?;
+
+    ctx.policy_pcr(trial_policy, Digest::default(), pcr11_selection)
+        .context("Failed to compute trial policy_pcr (11)")?;
+
+    let expected_pol_digest = ctx
+        .policy_get_digest(trial_policy)
+        .context("Failed to get trial policy digest")?;
+    let expected_pol_hex = hex::encode(expected_pol_digest.value());
+    let _ = ctx.flush_context(SessionHandle::from(trial_session).into());
 
     let search_dirs = [
         PathBuf::from("/boot/EFI/Linux"),
@@ -253,7 +278,9 @@ fn find_pcr_signature(ctx: &mut TssContext) -> Result<(String, String)> {
                     if let Ok(parsed) = serde_json::from_str::<MeasureOutput>(&content) {
                         if let Some(list) = parsed.sha256 {
                             for item in list {
-                                if item.pcrs.contains(&11) {
+                                if item.pcrs.contains(&11)
+                                    && item.pol.eq_ignore_ascii_case(&expected_pol_hex)
+                                {
                                     return Ok((item.pol, item.sig));
                                 }
                             }
