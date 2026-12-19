@@ -19,8 +19,9 @@ use tss_esapi::{
         session_handles::PolicySession,
     },
     structures::{
-        Digest, Nonce, PcrSelectionListBuilder, PcrSlot, PublicKeyRsa, PublicRsaParametersBuilder,
-        RsaExponent, RsaScheme, RsaSignature, Signature, SymmetricDefinition,
+        Digest, MaxBuffer, Nonce, PcrSelectionListBuilder, PcrSlot, PublicKeyRsa,
+        PublicRsaParametersBuilder, RsaExponent, RsaScheme, RsaSignature, Signature,
+        SymmetricDefinition,
     },
     Context as TssContext, TctiNameConf,
 };
@@ -91,8 +92,15 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
         .context("Failed to load external public key into TPM")?;
 
     // 4. TPM 内部で署名を検証して VerifiedTicket を取得
-    let tpm_digest = Digest::try_from(pol_bytes.as_slice())
+    let approved_policy = Digest::try_from(pol_bytes.as_slice())
         .map_err(|e| anyhow!("Invalid policy digest size: {:?}", e))?;
+
+    let pol_buffer = MaxBuffer::try_from(pol_bytes.clone())
+        .map_err(|e| anyhow!("Invalid policy digest buffer: {:?}", e))?;
+    let (a_hash, _) = ctx
+        .hash(pol_buffer, HashingAlgorithm::Sha256, Hierarchy::Null)
+        .context("Failed to compute SHA-256 hash of policy digest")?;
+
     let tpm_sig_data = PublicKeyRsa::try_from(sig_bytes)
         .map_err(|e| anyhow!("Invalid signature size: {:?}", e))?;
 
@@ -101,7 +109,7 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
     let signature = Signature::RsaSsa(rsa_sig);
 
     let ticket = ctx
-        .verify_signature(signing_key_handle, tpm_digest.clone(), signature)
+        .verify_signature(signing_key_handle, a_hash, signature)
         .context("TPM verify_signature failed: UKI measurement signature is invalid")?;
 
     let key_name = ctx
@@ -136,7 +144,7 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
     // (b) PolicyAuthorize を実行 (チケット + 公認鍵名で承認)
     ctx.policy_authorize(
         policy_session,
-        tpm_digest,
+        approved_policy,
         Nonce::default(),
         &key_name,
         ticket,

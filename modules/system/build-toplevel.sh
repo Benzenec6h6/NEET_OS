@@ -57,6 +57,10 @@ if [ -n "${uki:-}" ]; then
   ln -s "$uki" "$out/uki.efi"
   EXTRA_BOOTSPEC_ARGS+=(--uki "$out/uki.efi")
 fi
+if [ -n "${ukiManifest:-}" ]; then
+  ln -s "$ukiManifest" "$out/uki.json"
+  EXTRA_BOOTSPEC_ARGS+=(--uki-manifest "$out/uki.json")
+fi
 
 # 5. Bootspec (boot.json) の生成
 "$bootspecWrite" \

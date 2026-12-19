@@ -6,4 +6,5 @@ edition.workspace = true
 [dependencies]
 bootspec.workspace = true
 neet-core.workspace = true
+serde.workspace = true
 serde_json.workspace = true

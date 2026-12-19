@@ -15,6 +15,12 @@ pub struct BootspecV1 {
     pub toplevel: String,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub uki: Option<String>,
+    #[serde(
+        rename = "ukiManifest",
+        skip_serializing_if = "Option::is_none",
+        default
+    )]
+    pub uki_manifest: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

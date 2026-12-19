@@ -85,6 +85,7 @@
 
       # UKI が有効ならパスを渡し、無効なら空文字
       uki = lib.optionalString (config.boot.uki.enable or false) "${config.system.build.uki}";
+      ukiManifest = lib.optionalString (config.boot.uki.enable or false) "${config.system.build.ukiManifest}";
 
       passthru = {
         inherit stage2Init core;

@@ -145,10 +145,17 @@ fn estimate_missing_payload_bytes(
     Ok(total)
 }
 
+#[derive(serde::Deserialize)]
+struct UkiManifest {
+    linux: PathBuf,
+    initrd: PathBuf,
+    cmdline: PathBuf,
+    osrel: PathBuf,
+    sbat: PathBuf,
+}
+
 fn sign_pcr11_if_needed(
-    kernel: &Path,
-    initrd: Option<&Path>,
-    cmdline: &str,
+    uki_manifest_path: &Path,
     dest_sig: &Path,
     tpm_key: Option<&Path>,
     tpm_pub: Option<&Path>,
@@ -156,48 +163,39 @@ fn sign_pcr11_if_needed(
     let (Some(key), Some(pubkey)) = (tpm_key, tpm_pub) else {
         return Ok(());
     };
-
-    if !key.exists() || !pubkey.exists() {
+    if !key.exists() || !pubkey.exists() || dest_sig.exists() {
         return Ok(());
     }
 
-    // 既に存在していればスキップ (キャッシュ)
-    if dest_sig.exists() {
-        return Ok(());
-    }
-
-    let initrd_path = initrd
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing initrd for UKI"))?;
+    let raw = fs::read_to_string(uki_manifest_path)?;
+    let manifest: UkiManifest = serde_json::from_str(&raw).map_err(|e| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("invalid uki manifest: {e}"),
+        )
+    })?;
 
     println!(
         "esp-sync: signing PCR 11 measurement for UKI -> {}",
         dest_sig.display()
     );
 
-    // ★ cmdline を一時ファイルに書き出す (NULL終端を付与)
-    let tmp_cmdline_path = dest_sig.with_extension("cmdline.tmp");
-    let mut cmdline_bytes = cmdline.as_bytes().to_vec();
-    if !cmdline_bytes.ends_with(b"\0") {
-        cmdline_bytes.push(b'\0');
-    }
-    fs::write(&tmp_cmdline_path, cmdline_bytes)?;
+    let mut cmd = Command::new("systemd-measure");
+    cmd.arg("sign")
+        .arg("--phase=:") // ★ s6-rc では systemd-pcrphase が走らないため必須
+        .arg(format!("--linux={}", manifest.linux.display()))
+        .arg(format!("--initrd={}", manifest.initrd.display()))
+        .arg(format!("--cmdline={}", manifest.cmdline.display()))
+        .arg(format!("--osrel={}", manifest.osrel.display()));
 
-    // 一時ファイル削除用のクリーンアップガード (スコープを抜けると削除される)
-    struct FileGuard<'a>(&'a Path);
-    impl<'a> Drop for FileGuard<'a> {
-        fn drop(&mut self) {
-            let _ = fs::remove_file(self.0);
-        }
+    if fs::metadata(&manifest.sbat)
+        .map(|m| m.len() > 0)
+        .unwrap_or(false)
+    {
+        cmd.arg(format!("--sbat={}", manifest.sbat.display()));
     }
-    let _guard = FileGuard(&tmp_cmdline_path);
 
-    // systemd-measure sign の実行
-    let output = Command::new("systemd-measure")
-        .arg("sign")
-        .arg(format!("--linux={}", kernel.display()))
-        .arg(format!("--initrd={}", initrd_path.display()))
-        .arg(format!("--cmdline={}", tmp_cmdline_path.display()))
-        .arg("--osrel=/etc/os-release")
+    let output = cmd
         .arg("--bank=sha256")
         .arg(format!("--private-key={}", key.display()))
         .arg(format!("--public-key={}", pubkey.display()))
@@ -317,15 +315,14 @@ fn main() -> io::Result<()> {
             )?;
 
             // 2. UKI の PCR 11 予測と署名
-            let cmdline = format!("init={} {}", spec.init, spec.kernel_params.join(" "));
-            sign_pcr11_if_needed(
-                Path::new(&spec.kernel),
-                spec.initrd.as_ref().map(|p| Path::new(p)),
-                &cmdline,
-                &dest_pcr_sig,
-                opts.tpm_key.as_deref(),
-                opts.tpm_pub.as_deref(),
-            )?;
+            if let Some(ref uki_manifest) = spec.uki_manifest {
+                sign_pcr11_if_needed(
+                    Path::new(uki_manifest),
+                    &dest_pcr_sig,
+                    opts.tpm_key.as_deref(),
+                    opts.tpm_pub.as_deref(),
+                )?;
+            }
         } else {
             // (非 UKI 用の既存フォールバックコード)
             let vmlinuz_filename = gen.kernel_name();

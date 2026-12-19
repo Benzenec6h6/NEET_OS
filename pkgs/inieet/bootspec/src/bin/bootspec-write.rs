@@ -26,6 +26,7 @@ fn main() {
         label: get("--label"),
         toplevel: get("--toplevel"),
         uki: Some(get("--uki")).filter(|s| !s.is_empty()),
+        uki_manifest: Some(get("--uki-manifest")).filter(|s| !s.is_empty()),
     };
 
     // ★ Document でラップして "org.nixos.bootspec.v1" キーを持たせる
