@@ -83,7 +83,7 @@ fn main() -> anyhow::Result<()> {
             out_dir,
         } => {
             if !manifest.exists() {
-                println!("neet-secret: no secrets manifest found. Skipping.");
+                eprintln!("neet-secret: no secrets manifest found. Skipping.");
                 return Ok(());
             }
 

@@ -204,7 +204,7 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
         )
     })?;
 
-    println!(
+    eprintln!(
         "neet-secret: successfully unlocked TPM secret store via UKI PolicyAuthorize (static TSS2)"
     );
     Ok(Box::new(identity))

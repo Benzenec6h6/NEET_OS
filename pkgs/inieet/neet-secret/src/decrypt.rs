@@ -43,7 +43,7 @@ pub fn run_decrypt(
     fs::rename(&tmp_dir, &active_dir)?;
     neet_core::atomic::atomic_symlink(&active_dir, runtime_dir)?;
 
-    println!("neet-secret: successfully decrypted and installed all secrets.");
+    eprintln!("neet-secret: successfully decrypted and installed all secrets.");
     Ok(())
 }
 
