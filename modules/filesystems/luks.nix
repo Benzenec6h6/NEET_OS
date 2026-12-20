@@ -7,6 +7,11 @@
 with lib; let
   cfg = config.boot.initrd.luks;
 
+  stage1TpmPubKey =
+    if espMount != null
+    then "${espMount}/EFI/Linux/tpm-pcr.pub.pem"
+    else config.neet.security.secrets.tpmPublicKey;
+
   hasTpmUnlock = any (dev: dev.keySecret != null) (attrValues cfg.devices);
 
   espMount =
@@ -104,7 +109,10 @@ with lib; let
         ''}
 
         _unlock_ok=0
-        if [ -f "${secretPath}" ] && /bin/neet-secret print --tpm "${secretPath}" \
+        if [ -f "${secretPath}" ] && /bin/neet-secret print \
+            --tpm \
+            --tpm-pub-key ${escapeShellArg stage1TpmPubKey} \
+            "${secretPath}" \
             | cryptsetup open ${argsStr} --key-file - "${dev.device}" "${dev.name}"; then
             _unlock_ok=1
         fi

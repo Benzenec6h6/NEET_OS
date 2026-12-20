@@ -101,7 +101,7 @@ fn main() -> anyhow::Result<()> {
             key,
             tpm,
             tpm_nv_index,
-            tpm_pub_key, // ★
+            tpm_pub_key,
         } => {
             let identity = if tpm {
                 tpm::load_tpm_identity(tpm_nv_index, &tpm_pub_key)?

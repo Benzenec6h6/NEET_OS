@@ -215,6 +215,12 @@ in {
         description = "neet-secret バイナリを提供するパッケージ";
       };
 
+      tpmPublicKey = mkOption {
+        type = types.str;
+        default = "/var/lib/sbctl/keys/tpm-pcr.pub.pem";
+        description = "backend = 'tpm2' の時に PolicyAuthorize 検証で使う RSA 公開鍵のパス";
+      };
+
       editor = {
         # 暗号化の受信者として登録する公開鍵リスト
         publicKeys = mkOption {
@@ -262,6 +268,7 @@ in {
             ${secCfg.package}/bin/neet-secret decrypt \
               --manifest /etc/secrets-manifest.json \
               --tpm \
+              --tpm-pub-key ${escapeShellArg secCfg.tpmPublicKey} \
               --out-dir /run/secrets
           ''
           else ''

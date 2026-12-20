@@ -267,6 +267,16 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
 
+    // TPM PolicyAuthorize 検証用の公開鍵を ESP に配置（Stage 1 からも参照するため）
+    if let Some(pubkey) = opts.tpm_pub.as_deref() {
+        if pubkey.exists() {
+            let dest_pub = efi_linux_dir.join("tpm-pcr.pub.pem");
+            if atomic::atomic_copy_if_changed(pubkey, &dest_pub, 0o644)? {
+                println!("esp-sync: installed {}", dest_pub.display());
+            }
+        }
+    }
+
     let needed = estimate_missing_payload_bytes(&generations, &efi_linux_dir, &kernels_dir)?;
     if needed > 0 {
         if let Some(avail) = available_bytes(&opts.boot_dir) {
