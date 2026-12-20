@@ -15,10 +15,20 @@ with lib; let
     else if config.boot.fileSystems ? "/efi"
     then "/efi"
     else null;
-  espDev =
+  rawEspDev =
     if espMount != null
     then config.boot.fileSystems.${espMount}.device
     else "";
+  espDev =
+    if hasPrefix "PARTUUID=" rawEspDev
+    then "/dev/disk/by-partuuid/${toLower (removePrefix "PARTUUID=" rawEspDev)}"
+    else if hasPrefix "UUID=" rawEspDev
+    then "/dev/disk/by-uuid/${toLower (removePrefix "UUID=" rawEspDev)}"
+    else if hasPrefix "LABEL=" rawEspDev
+    then "/dev/disk/by-label/${removePrefix "LABEL=" rawEspDev}"
+    else if hasPrefix "PARTLABEL=" rawEspDev
+    then "/dev/disk/by-partlabel/${removePrefix "PARTLABEL=" rawEspDev}"
+    else rawEspDev;
 
   deviceOpts = {name, ...}: {
     options = {
