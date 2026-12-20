@@ -116,7 +116,6 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
     let key_name = ctx
         .tr_get_name(signing_key_handle.into())
         .context("Failed to get TPM key name for signing key")?;
-    println!("neet-secret: key_name = {}", hex::encode(key_name.value()));
 
     // 5. ポリシーセッションを開始
     let session = ctx
@@ -228,7 +227,6 @@ fn find_pcr_signature(ctx: &mut TssContext) -> Result<(String, String)> {
         .first()
         .ok_or_else(|| anyhow!("PCR 11 value not returned by TPM"))?;
     let current_pcr11_hex = hex::encode(current_pcr11_digest.value());
-    println!("neet-secret: current hardware PCR 11 = {current_pcr11_hex}");
 
     // ★ 現在の PCR 11 から期待される PolicyPCR(11) ダイジェストを Trial セッションで算出
     let trial_session = ctx
