@@ -196,13 +196,8 @@ pub fn load_tpm_identity(nv_index_raw: u32, pub_key_path: &Path) -> Result<Box<d
         .context("TPM NVRAM data is not valid UTF-8 string")?
         .trim();
 
-    let identity = age::x25519::Identity::from_str(key_str).map_err(|e| {
-        anyhow!(
-            "Failed to parse age secret key from TPM (key_str: '{}'): {}",
-            key_str,
-            e
-        )
-    })?;
+    let identity = age::x25519::Identity::from_str(key_str)
+        .map_err(|_| anyhow!("Failed to parse age secret key from TPM"))?;
 
     eprintln!(
         "neet-secret: successfully unlocked TPM secret store via UKI PolicyAuthorize (static TSS2)"
