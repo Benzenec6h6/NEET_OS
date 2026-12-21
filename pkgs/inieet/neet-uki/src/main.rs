@@ -1,11 +1,13 @@
 //! neet-uki
 //!
-//! A pure-Rust, zero-dependency Unified Kernel Image (UKI) builder.
-//! Injects .osrel, .cmdline, .initrd, and .linux sections into a systemd-boot stub EFI binary.
+//! A pure-Rust Unified Kernel Image (UKI) builder.
+//! Reads a uki-manifest.json and injects .osrel, .cmdline, .initrd, and .linux sections
+//! into a systemd-boot stub EFI binary.
 
+use serde::Deserialize;
 use std::env;
 use std::fs;
-use std::io::{self};
+use std::io;
 use std::path::PathBuf;
 
 const PE_MAGIC_PE32: u16 = 0x10b;
@@ -14,51 +16,38 @@ const PE_MAGIC_PE32_PLUS: u16 = 0x20b;
 // IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ
 const SECTION_FLAGS_DATA: u32 = 0x40000040;
 
+#[derive(Deserialize)]
+struct UkiManifest {
+    stub: PathBuf,
+    linux: PathBuf,
+    initrd: PathBuf,
+    cmdline: PathBuf,
+    osrel: PathBuf,
+}
+
 struct Args {
-    stub_path: PathBuf,
-    osrel_path: PathBuf,
-    cmdline_str: Option<String>,
-    cmdline_path: Option<PathBuf>,
-    initrd_path: PathBuf,
-    linux_path: PathBuf,
+    manifest_path: PathBuf,
     out_path: PathBuf,
 }
 
 fn parse_args() -> Result<Args, String> {
     let mut args = env::args().skip(1);
-    let mut stub_path = None;
-    let mut osrel_path = None;
-    let mut cmdline_str = None;
-    let mut cmdline_path = None;
-    let mut initrd_path = None;
-    let mut linux_path = None;
+    let mut manifest_path = None;
     let mut out_path = None;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--stub" => stub_path = Some(PathBuf::from(args.next().ok_or("missing --stub")?)),
-            "--osrel" => osrel_path = Some(PathBuf::from(args.next().ok_or("missing --osrel")?)),
-            "--cmdline" => cmdline_str = Some(args.next().ok_or("missing --cmdline")?),
-            "--cmdline-file" => {
-                cmdline_path = Some(PathBuf::from(args.next().ok_or("missing --cmdline-file")?))
+            "--manifest" => {
+                manifest_path = Some(PathBuf::from(args.next().ok_or("missing --manifest")?))
             }
-            "--initrd" => initrd_path = Some(PathBuf::from(args.next().ok_or("missing --initrd")?)),
-            "--linux" => linux_path = Some(PathBuf::from(args.next().ok_or("missing --linux")?)),
             "--out" => out_path = Some(PathBuf::from(args.next().ok_or("missing --out")?)),
-            "--help" | "-h" => {
-                return Err("help".into());
-            }
+            "--help" | "-h" => return Err("help".into()),
             other => return Err(format!("unknown option: {other}")),
         }
     }
 
     Ok(Args {
-        stub_path: stub_path.ok_or("error: --stub is required")?,
-        osrel_path: osrel_path.ok_or("error: --osrel is required")?,
-        cmdline_str,
-        cmdline_path,
-        initrd_path: initrd_path.ok_or("error: --initrd is required")?,
-        linux_path: linux_path.ok_or("error: --linux is required")?,
+        manifest_path: manifest_path.ok_or("error: --manifest is required")?,
         out_path: out_path.ok_or("error: --out is required")?,
     })
 }
@@ -80,7 +69,7 @@ fn main() -> io::Result<()> {
         Ok(a) => a,
         Err(msg) => {
             if msg == "help" {
-                println!("usage: neet-uki --stub <stub.efi> --osrel <os-release> (--cmdline <str> | --cmdline-file <path>) --initrd <initrd> --linux <bzImage> --out <out.efi>");
+                println!("usage: neet-uki --manifest <uki-manifest.json> --out <out.efi>");
                 std::process::exit(0);
             }
             eprintln!("{msg}");
@@ -88,27 +77,23 @@ fn main() -> io::Result<()> {
         }
     };
 
-    // 1. 各ペイロードの読み込み
-    let stub_bytes = fs::read(&args.stub_path)?;
-    let osrel_data = fs::read(&args.osrel_path)?;
-    let cmdline_data = if let Some(text) = args.cmdline_str {
-        let mut d = text.into_bytes();
-        if !d.ends_with(b"\0") {
-            d.push(b'\0'); // cmdline は NULL 終端が安全
-        }
-        d
-    } else if let Some(path) = args.cmdline_path {
-        let mut d = fs::read(path)?;
-        if !d.ends_with(b"\0") {
-            d.push(b'\0');
-        }
-        d
-    } else {
-        eprintln!("error: either --cmdline or --cmdline-file must be specified");
-        std::process::exit(1);
-    };
-    let initrd_data = fs::read(&args.initrd_path)?;
-    let linux_data = fs::read(&args.linux_path)?;
+    // 1. マニフェストと各ペイロードの読み込み
+    let raw = fs::read_to_string(&args.manifest_path)?;
+    let manifest: UkiManifest = serde_json::from_str(&raw).map_err(|e| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("invalid uki manifest: {e}"),
+        )
+    })?;
+
+    let stub_bytes = fs::read(&manifest.stub)?;
+    let osrel_data = fs::read(&manifest.osrel)?;
+    let mut cmdline_data = fs::read(&manifest.cmdline)?;
+    if !cmdline_data.ends_with(b"\0") {
+        cmdline_data.push(b'\0');
+    }
+    let initrd_data = fs::read(&manifest.initrd)?;
+    let linux_data = fs::read(&manifest.linux)?;
 
     let sections = vec![
         SectionToAdd {

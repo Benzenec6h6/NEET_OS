@@ -38,19 +38,6 @@
       objcopy -O binary --only-section=.sbat "${stubPath}" "$out"
     '';
 
-  ukiBinary =
-    pkgs.runCommand "neet-os-uki.efi" {
-      nativeBuildInputs = [inieet.neetUki];
-    } ''
-      neet-uki \
-        --stub "${stubPath}" \
-        --osrel "${osReleaseFile}" \
-        --cmdline-file "${cmdlineFile}" \
-        --initrd "${config.system.build.initrd}/initrd" \
-        --linux "${config.boot.kernelPackages.kernel}/bzImage" \
-        --out "$out"
-    '';
-
   ukiManifest = pkgs.writeText "uki-manifest.json" (builtins.toJSON {
     stub = stubPath;
     linux = "${config.boot.kernelPackages.kernel}/bzImage";
@@ -58,8 +45,14 @@
     cmdline = "${cmdlineFile}";
     osrel = "${osReleaseFile}";
     sbat = "${sbatFile}";
-    uki = "${ukiBinary}";
   });
+
+  ukiBinary =
+    pkgs.runCommand "neet-os-uki.efi" {
+      nativeBuildInputs = [inieet.neetUki];
+    } ''
+      neet-uki --manifest "${ukiManifest}" --out "$out"
+    '';
 in {
   options.boot.uki = {
     enable = lib.mkEnableOption "Unified Kernel Image for NEET OS";
