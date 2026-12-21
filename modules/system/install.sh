@@ -38,12 +38,6 @@ echo "==> [2/4] ディスクを初期化してマウント中 (${DEVICE} -> ${MO
 "$DISK_TOOL" format --device "$DEVICE" --yes
 "$DISK_TOOL" mount "$MOUNT_POINT" --device "$DEVICE"
 
-cleanup() {
-  echo "==> アンマウント処理中..."
-  umount -R "$MOUNT_POINT" || true
-}
-trap cleanup EXIT
-
 echo "==> [3/4] システム本体 (toplevel) をビルドして転送中..."
 TOPLEVEL=$(nix build "${FLAKE}.system.build.toplevel" --store "$MOUNT_POINT" --print-out-paths)
 
