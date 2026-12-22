@@ -74,6 +74,7 @@ in {
     system.s6-rc.services.neet-admin-server = {
       type = "longrun";
       autoStart = true;
+      onSwitch = "never";
       run = ''
         #!/bin/sh
         exec 2>&1
