@@ -44,7 +44,12 @@ pub fn build_image(plan: &Plan, o: &ImageOpts) -> io::Result<()> {
         let Some(c) = &p.content else { continue };
         let img = o.work.join(format!("part-{}.img", i + 1));
         let stage = o.work.join(format!("stage-{}", i + 1));
-        println!("disk-setup: building {}/{} ({})", disk.name, p.name, c.fs_type());
+        println!(
+            "neet-disk: building {}/{} ({})",
+            disk.name,
+            p.name,
+            c.fs_type()
+        );
 
         File::create(&img)?.set_len(ext.len_bytes(SECTOR))?;
         fs::create_dir_all(&stage)?;
@@ -68,7 +73,12 @@ pub fn build_image(plan: &Plan, o: &ImageOpts) -> io::Result<()> {
 }
 
 /// ファイルシステム 1 つ分の「流し込み用ディレクトリ」を作る
-fn stage_content(trees: &[PathBuf], c: &Content, all_mps: &[String], stage: &Path) -> io::Result<()> {
+fn stage_content(
+    trees: &[PathBuf],
+    c: &Content,
+    all_mps: &[String],
+    stage: &Path,
+) -> io::Result<()> {
     match c.kind {
         FsKind::Swap => Ok(()),
         // btrfs: subvolume 名のディレクトリの下に、その subvolume の中身を置く
@@ -101,7 +111,13 @@ pub fn carve(trees: &[PathBuf], mp: &str, all_mps: &[String], dst: &Path) -> io:
     let rel = mp.trim_start_matches('/');
     let srcs: Vec<PathBuf> = trees
         .iter()
-        .map(|t| if rel.is_empty() { t.clone() } else { t.join(rel) })
+        .map(|t| {
+            if rel.is_empty() {
+                t.clone()
+            } else {
+                t.join(rel)
+            }
+        })
         .filter(|p| p.is_dir())
         .collect();
     build_dir(&srcs, dst, Path::new(""), &nested)
@@ -141,7 +157,10 @@ fn build_dir(srcs: &[PathBuf], dst: &Path, rel: &Path, nested: &[PathBuf]) -> io
             .filter(|p| p.symlink_metadata().is_ok())
             .collect();
         let child_dirs = |v: &[PathBuf]| -> Vec<PathBuf> {
-            v.iter().filter(|p| p.is_dir() && !p.is_symlink()).cloned().collect()
+            v.iter()
+                .filter(|p| p.is_dir() && !p.is_symlink())
+                .cloned()
+                .collect()
         };
 
         if nested.iter().any(|n| *n == child_rel) {
@@ -157,7 +176,13 @@ fn build_dir(srcs: &[PathBuf], dst: &Path, rel: &Path, nested: &[PathBuf]) -> io
             for s in &child_srcs {
                 Cmd::new(
                     "cp",
-                    ["-a", "-T", "--remove-destination", &s.display().to_string(), &d_child.display().to_string()],
+                    [
+                        "-a",
+                        "-T",
+                        "--remove-destination",
+                        &s.display().to_string(),
+                        &d_child.display().to_string(),
+                    ],
                 )
                 .run_quiet()?;
             }
@@ -169,7 +194,9 @@ fn build_dir(srcs: &[PathBuf], dst: &Path, rel: &Path, nested: &[PathBuf]) -> io
 impl Cmd {
     /// 大量に呼ばれるコマンド用（ログを出さない）
     fn run_quiet(&self) -> io::Result<()> {
-        let st = std::process::Command::new(&self.prog).args(&self.args).status()?;
+        let st = std::process::Command::new(&self.prog)
+            .args(&self.args)
+            .status()?;
         if st.success() {
             Ok(())
         } else {
@@ -197,7 +224,7 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("disk-setup-test-{}-{name}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("neet-disk-test-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
@@ -216,7 +243,9 @@ mod tests {
         // 読み取り専用ディレクトリ（ストア出力を模す）
         fs::set_permissions(tree.join("nix"), fs::Permissions::from_mode(0o555)).unwrap();
 
-        let mps: Vec<String> = ["/", "/nix", "/boot", "/persist"].map(String::from).to_vec();
+        let mps: Vec<String> = ["/", "/nix", "/boot", "/persist"]
+            .map(String::from)
+            .to_vec();
         let trees = vec![tree.clone()];
 
         let root = t.join("root-stage");

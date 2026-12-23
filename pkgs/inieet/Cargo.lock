@@ -550,15 +550,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "disk-setup"
-version = "0.1.0"
-dependencies = [
- "neet-mount",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "displaydoc"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1067,6 +1058,15 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "neet-disk"
+version = "0.1.0"
+dependencies = [
+ "neet-mount",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

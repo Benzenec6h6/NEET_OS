@@ -14,7 +14,7 @@ echo "build-disk-image: assembling disk image (${diskSizeM}M, plan: ${diskPlan})
 
 # ==========================================
 # 1. ブートローダのファイルを「完成後のルート階層」の ESP の位置に用意する
-#    （パーティション分割・mkfs・書き込みは disk-setup が plan に従って行う）
+#    （パーティション分割・mkfs・書き込みは neet-disk が plan に従って行う）
 # ==========================================
 layer="$PWD/layer"
 esp="${layer}${espMount}"
@@ -62,7 +62,7 @@ else
 fi
 
 # ==========================================
-# 2. disk-setup でイメージ化
+# 2. neet-disk でイメージ化
 #    --tree は後ろが前を上書き。rootfs（読み取り専用）の上に ESP 用レイヤを重ねる
 # ==========================================
 args=(image "$diskPlan" --out "$out" --size-m "$diskSizeM"
@@ -71,6 +71,6 @@ if [ -n "${diskName:-}" ]; then
   args+=(--disk "$diskName")
 fi
 
-disk-setup "${args[@]}"
+neet-disk "${args[@]}"
 
 echo "build-disk-image: disk image successfully created at $out"

@@ -229,7 +229,7 @@ in {
     assertions = [
       {
         assertion = cfg.package != null;
-        message = "disks: disks.package に disk-setup を含むパッケージを指定してください。";
+        message = "disks: disks.package に neet-disk を含むパッケージを指定してください。";
       }
       {
         assertion = lib.filter isBad allPartitions == [];
@@ -299,7 +299,7 @@ in {
       export PATH=${lib.makeBinPath diskTools}:$PATH
       cmd="''${1:?usage: neet-disk <format|mount> [args...]}"
       shift
-      exec ${cfg.package}/bin/disk-setup "$cmd" ${diskPlan} "$@"
+      exec ${cfg.package}/bin/neet-disk "$cmd" ${diskPlan} "$@"
     '';
   };
 }

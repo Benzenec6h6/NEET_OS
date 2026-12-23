@@ -165,8 +165,8 @@ in {
     };
     package = mkOption {
       type = types.package;
-      default = (pkgs.callPackage ../../pkgs/inieet {}).diskSetup;
-      description = "disk-setup バイナリを含むパッケージ（pkgs/inieet のビルド成果物）";
+      default = (pkgs.callPackage ../../pkgs/inieet {}).neetDisk;
+      description = "neet-disk バイナリを含むパッケージ（pkgs/inieet のビルド成果物）";
     };
   };
 }

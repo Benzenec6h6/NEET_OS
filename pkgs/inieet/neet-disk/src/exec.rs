@@ -123,7 +123,7 @@ pub fn format_disk(disk: &Disk, o: &FormatOpts) -> io::Result<()> {
     let sector = blockdev("--getss", &real)?;
     let extents = extents_for(disk, total, sector)?;
 
-    let tmp_base = std::env::temp_dir().join(format!("disk-setup-{}", std::process::id()));
+    let tmp_base = std::env::temp_dir().join(format!("neet-disk-{}", std::process::id()));
     let roots = btrfs_roots(disk, &tmp_base);
 
     let part_cmds = partition_cmds(&real, &disk.partitions, &extents);
@@ -152,18 +152,18 @@ pub fn format_disk(disk: &Disk, o: &FormatOpts) -> io::Result<()> {
     }
 
     println!(
-        "disk-setup: target {dev_arg} -> {real} ({} bytes, sector {sector})",
+        "neet-disk: target {dev_arg} -> {real} ({} bytes, sector {sector})",
         total
     );
     let sigs = existing_signatures(&real)?;
     if !sigs.is_empty() {
-        println!("disk-setup: WARNING existing signatures found:\n{sigs}");
+        println!("neet-disk: WARNING existing signatures found:\n{sigs}");
     }
     for c in part_cmds.iter().chain(&fs_cmds) {
         println!("  $ {}", c.render());
     }
     if !o.yes {
-        println!("disk-setup: dry-run (nothing changed). re-run with --yes to apply.");
+        println!("neet-disk: dry-run (nothing changed). re-run with --yes to apply.");
         return Ok(());
     }
     if !sigs.is_empty() && !o.force {
@@ -210,7 +210,7 @@ pub fn format_disk(disk: &Disk, o: &FormatOpts) -> io::Result<()> {
                 let ue = Path::new("/sys/class/block").join(name).join("uevent");
                 if let Err(e) = fs::write(&ue, "change") {
                     eprintln!(
-                        "disk-setup: warning: could not trigger {}: {e}",
+                        "neet-disk: warning: could not trigger {}: {e}",
                         ue.display()
                     );
                 }
@@ -252,7 +252,7 @@ pub fn mount_plan(
 
                 // まだオープンされていなければ cryptsetup open を実行
                 if !Path::new(&mapper_path).exists() {
-                    println!("disk-setup: opening LUKS device {part_node} -> {luks_name}");
+                    println!("neet-disk: opening LUKS device {part_node} -> {luks_name}");
                     luks_open_cmd(&part_node, luks_name).run()?;
                 }
 

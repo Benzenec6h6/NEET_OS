@@ -2,7 +2,7 @@
 resolver = "2"
 members = [
     "bootspec",
-    "disk-setup",
+    "neet-disk",
     "efistub-sync",
     "esp-sync",
     "limine-install",
@@ -21,7 +21,7 @@ edition = "2021"
 [workspace.dependencies]
 # 内部クレート
 bootspec = { path = "bootspec" }
-disk-setup = { path = "disk-setup" }
+neet-disk = { path = "neet-disk" }
 neet-core = { path = "neet-core" }
 neet-mount = { path = "neet-mount" }
 

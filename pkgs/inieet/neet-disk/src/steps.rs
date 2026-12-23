@@ -42,7 +42,7 @@ impl Cmd {
     }
 
     pub fn run(&self) -> io::Result<()> {
-        println!("disk-setup: $ {}", self.render());
+        println!("neet-disk: $ {}", self.render());
         let status = Command::new(&self.prog)
             .args(&self.args)
             .status()

@@ -67,7 +67,7 @@ in {
   limineInstall = mkPackage {pname = "limine-install";};
   efistubSync = mkPackage {pname = "efistub-sync";};
   espSync = mkPackage {pname = "esp-sync";};
-  diskSetup = mkPackage {pname = "disk-setup";};
+  neetDisk = mkPackage {pname = "neet-disk";};
   neetUki = mkPackage {pname = "neet-uki";};
   neetHelper = mkPackage {pname = "neet-helper";};
 

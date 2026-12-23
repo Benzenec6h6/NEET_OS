@@ -15,7 +15,7 @@ in {
     system.build.efistubSync = inieet.efistubSync;
     system.build.espSync = inieet.espSync;
     system.build.bootspecWrite = inieet.bootspecWrite;
-    system.build.diskSetup = inieet.diskSetup;
+    system.build.neetDisk = inieet.neetDisk;
     system.build.neetHelper = inieet.neetHelper;
 
     neet.security.wrappers = {
@@ -37,7 +37,7 @@ in {
     environment.systemPackages = [
       inieet.neetActivate
       inieet.espSync
-      inieet.diskSetup
+      inieet.neetDisk
       inieet.neetSecret
     ];
   };

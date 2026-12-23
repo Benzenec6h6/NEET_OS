@@ -1,4 +1,4 @@
-//! disk-setup: disk-plan.json を解釈して、パーティション作成・mkfs・マウントを行う
+//! neet-disk: disk-plan.json を解釈して、パーティション作成・mkfs・マウントを行う
 //!
 //! 方針:
 //! - Nix 側が宣言から disk-plan.json（識別子はすべて eval 時に確定済み）を吐く

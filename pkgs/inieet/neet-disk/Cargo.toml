@@ -1,5 +1,5 @@
 [package]
-name = "disk-setup"
+name = "neet-disk"
 version.workspace = true
 edition.workspace = true
 
