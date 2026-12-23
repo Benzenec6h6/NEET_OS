@@ -6,7 +6,7 @@ NEET_OS は、s6-rc と Rust 製ツール群（`inieet`）で構築された最�
 
 ## 主な構成要素
 
-- **ディスク構築・マウント** (`modules/disks`, `disk-setup`, `neet-mount`)
+- **ディスク構築・マウント** (`modules/disks`, `neet-disk`, `neet-mount`)
   パーティション宣言から `disk-plan.json`・`boot.fileSystems`・LUKS 設定を導出し、フォーマット・イメージ生成・非破壊マウントまで扱えます。
 - **Impermanence** (`modules/filesystems/impermanence.nix`, `neet-mount`)
   起動時に btrfs subvolume を退避・再作成する `resetOnBoot` を内蔵しています。

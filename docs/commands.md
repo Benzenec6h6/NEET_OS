@@ -10,7 +10,7 @@ NEET_OS でユーザーが直接操作するコマンドと、保守・セット
 | `neet-rebuild` | OS のビルド・切り替え・ブート更新 | シェルスクリプト版 |
 | `neet-gc` | 古い世代削除・`nix-store --gc`・ブート同期 | シェルスクリプト版 |
 | `neet-install` | 新規ディスクへのインストール | `install.sh` |
-| `disk-setup` / `neet-disk` | ディスクのフォーマット・マウント・イメージ生成 | `system.build.diskTool` が `neet-disk` |
+| `neet-disk` | ディスクのフォーマット・マウント・イメージ生成 | `system.build.diskTool` が `neet-disk` |
 | `neet-secret` | age シークレットの復号・表示 | Rust CLI |
 | `neet-secret-edit` | `.age` シークレットの復号・編集・再暗号化 | シェルスクリプト |
 | `neet-tpm-enroll` | TPM 2.0 NVRAM への age マスター鍵の封印 | root 必須 |
@@ -136,7 +136,7 @@ neet-install --flake <uri#host> --device <DEV> [--mount-point <DIR>]
 
 ---
 
-## `disk-setup` / `neet-disk`
+## `neet-disk`
 
 `disk-plan.json` に従ってディスクのフォーマット、マウント、ディスクイメージ生成を行います。
 
@@ -147,7 +147,6 @@ neet-install --flake <uri#host> --device <DEV> [--mount-point <DIR>]
 ディスクをパーティション作成・フォーマットします。`--yes` を付けない場合は dry-run になり、何も変更せず実行予定のコマンドだけを表示します。
 
 ```text
-disk-setup format <plan.json> [--disk NAME] [--device DEV] [--yes] [--force]
 neet-disk format [--disk NAME] [--device DEV] [--yes] [--force]
 ```
 
@@ -163,7 +162,6 @@ neet-disk format [--disk NAME] [--device DEV] [--yes] [--force]
 `plan.json` の全ファイルシステムを `<root>` 配下にマウントします（LUKS 解錠・btrfs subvolume の階層順マウントに対応）。起動時リセット（`resetOnBoot`）は無効化されているため、インストールやレスキューで非破壊マウントとして使えます。
 
 ```text
-disk-setup mount <plan.json> <root> [--disk NAME --device DEV]
 neet-disk mount <root> [--disk NAME --device DEV]
 ```
 
@@ -178,7 +176,7 @@ neet-disk mount <root> [--disk NAME --device DEV]
 `plan.json` からディスクイメージファイルを生成します。
 
 ```text
-disk-setup image <plan.json> --out FILE --size-m N [--disk NAME] --tree DIR... [--work DIR]
+neet-disk image --out FILE --size-m N [--disk NAME] --tree DIR [--tree DIR]... [--work DIR]
 ```
 
 | オプション | 説明 |
