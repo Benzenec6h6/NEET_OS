@@ -27,8 +27,10 @@
     };
     lib = pkgs.lib;
 
+    ndgPkg = (import "${sources.ndg}/nix/default.nix" {inherit pkgs;}).packages.ndg;
     ci = import ./nix/ci.nix {
       inherit pkgs lib;
+      ndg = ndgPkg;
       neetModules = ./modules;
     };
   in {
@@ -57,6 +59,9 @@
     checks.x86_64-linux = ci.checks;
 
     # オプション仕様書 (ドキュメント)
-    packages.x86_64-linux.optionsDoc = ci.docs.optionsDoc;
+    packages.x86_64-linux = {
+      optionsDoc = ci.docs.optionsDoc;
+      docs = ci.docs.html;
+    };
   };
 }

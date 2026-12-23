@@ -1,6 +1,7 @@
 {
   pkgs,
   lib,
+  ndg,
   neetModules,
 }: let
   testSystem = import ./ci/eval.nix {inherit pkgs lib neetModules;};
@@ -16,7 +17,10 @@
     checkList = allChecks;
   };
 
-  optionsDoc = pkgs.nixosOptionsDoc {options = testSystem.options;};
+  optionsDoc = pkgs.nixosOptionsDoc {
+    options = testSystem.options;
+    warningsAreErrors = false;
+  };
 in {
   checks =
     (builtins.mapAttrs (_name: v: v.path) osChecks)
@@ -26,5 +30,15 @@ in {
 
   docs = {
     optionsDoc = optionsDoc.optionsJSON;
+    html =
+      pkgs.runCommandLocal "neet-os-docs" {
+        nativeBuildInputs = [ndg];
+      } ''
+        ndg html \
+          --input-dir ${../docs} \
+          --output-dir $out \
+          --title "NEET_OS" \
+          --module-options ${optionsDoc.optionsJSON}/share/doc/nixos/options.json
+      '';
   };
 }
