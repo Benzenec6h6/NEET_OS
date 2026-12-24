@@ -115,9 +115,23 @@ NEET_OS uses an independent module and activation system instead of standard Nix
 
 👉 **Documentation & Options:** [[https://benzenec6h6.github.io/NEET_OS/]]
 
-* Installation
+* Trying in a VM & Installation
 
-Pre-built installation media and step-by-step installation guides can be found in the installer repository:
+There are two ways to try NEET_OS in a VM:
+
+*** Option 1: Build & run a VM declaratively (via Nix module)
+Set =virtualisation.qemu.enable = true;= in your configuration to generate a KVM/UEFI QEMU runner (=system.build.vm=):
+
+#+begin_src sh
+# Adjust the attribute path to match your flake output
+nix build .#<your-config>.config.system.build.vm
+./result/bin/run-vm
+#+end_src
+
+For customization (persistence, 9p config/store sharing, port forwarding, display, etc.), search =virtualisation.qemu= in the [[https://benzenec6h6.github.io/NEET_OS/][Documentation & Options]].
+
+*** Option 2: Download a pre-built image / Bare-metal installation
+Pre-built images, VM boot instructions for downloaded images, and step-by-step installation guides can be found in the installer repository:
 
 👉 **Installer Repository:** [[https://github.com/Benzenec6h6/NEET_OS_Installer]]
 
@@ -155,7 +169,7 @@ NEET_OS is an experimental, actively developed personal operating system. Config
 * Credits & Acknowledgments
 
 Some modules and design ideas were adapted from [[https://github.com/finix-community/finix][finix]] (MIT License).
-See [[file:THIRD_PARTY_LICENSES][THIRD_PARTY_LICENSES]] for third-party license notices.
+See [[file:THIRD_PARTY_LICENSES.md][THIRD_PARTY_LICENSES]] for third-party license notices.
 
 * License
 
