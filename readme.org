@@ -113,8 +113,7 @@ neet os gc 30d
 
 NEET_OS uses an independent module and activation system instead of standard NixOS options.
 
-- **Option Search & Reference:** A dedicated options search page (generated via documentation tools like ~ndg~) is currently in development and will be available soon.
-- In the meantime, please refer to the Nix expressions under =modules/= to explore available options for hardware, bootloaders, file systems, and services.
+👉 **Documentation & Options:** [[https://benzenec6h6.github.io/NEET_OS/]]
 
 * Installation
 
@@ -155,7 +154,7 @@ NEET_OS is an experimental, actively developed personal operating system. Config
 
 * Credits & Acknowledgments
 
-Some modules and design ideas were adapted from [[https://github.com/...][finix]] (MIT License).
+Some modules and design ideas were adapted from [[https://github.com/finix-community/finix][finix]] (MIT License).
 See [[file:THIRD_PARTY_LICENSES][THIRD_PARTY_LICENSES]] for third-party license notices.
 
 * License
