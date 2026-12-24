@@ -155,10 +155,10 @@ NEET_OS is an experimental personal project, updated whenever the author feels l
   - Implement static dependency evaluation during builds to classify changes into three action levels:
     1. *Seamless (Live Switch):* Safely reload running services with zero user disruption.
     2. *Reboot Required:* Block live switching and require a reboot when the kernel, initrd, firmware, or graphic drivers change.
-- **Safe Switch Policy & Impact Reporting (=neet-helper= / =neet-activate=):**
-  - Instead of attempting risky session restarts (relogin prompts), NEET_OS classifies changes into two paths:
-    1. *Seamless (Live Switch):* Safely switch services that can restart cleanly without disrupting the running session.
-    2. *Held / Reboot Required:* Freeze unsafe services (including transitive dependencies of =on-switch = never= services) as well as kernel/initrd/firmware/driver updates, explain *why* each item was held, and prompt for a reboot.
+- **Safe Switch Policy & Impact Analysis (=neet-helper= / =neet-activate=):**
+  - Use static dependency evaluation during builds to classify changes into two paths (deliberately skipping risky session restarts / relogin prompts):
+    1. *Seamless (Live Switch):* Safely restart or reload services (=onSwitch = "restart-if-changed"= / ="always"=) without disrupting the running session.
+    2. *Held / Reboot Required:* Hold unsafe services (including transitive dependencies of =onSwitch = "never"= services) as well as kernel, initrd, firmware, and graphic driver updates, explain *why* each item was held, and prompt for a reboot.
 - **Automated Lifecycle Management:**
   - Deep integration between =neet-helper= and =fcron= to enable automated, non-intrusive background updates and declarative garbage collection (=neet os gc=).
 
