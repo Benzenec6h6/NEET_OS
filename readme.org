@@ -135,7 +135,7 @@ Pre-built installation media and step-by-step installation guides can be found i
 
 * Roadmap / Planned Features
 
-NEET_OS is under active development. The following features are currently being designed and implemented:
+NEET_OS is an experimental personal project, updated whenever the author feels like it. The following features are currently being designed and implemented:
 
 - **Intelligent Impact Analysis (=neet-helper=):**
   - Implement static dependency evaluation during builds to classify changes into three action levels:
