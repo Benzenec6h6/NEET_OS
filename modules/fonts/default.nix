@@ -112,14 +112,17 @@ in {
       sansSerif = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = ["Noto Sans CJK JP" "Noto Sans"];
+        description = "sans-serif 要求時に優先するフォントファミリー名のフォールバック順";
       };
       monospace = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = ["Noto Sans Mono CJK JP" "DejaVu Sans Mono"];
+        description = "monospace 要求時に優先するフォントファミリー名のフォールバック順";
       };
       emoji = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = ["Noto Color Emoji"];
+        description = "emoji 要求時に優先するフォントファミリー名のフォールバック順";
       };
     };
   };

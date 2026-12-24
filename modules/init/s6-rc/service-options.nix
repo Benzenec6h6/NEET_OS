@@ -22,26 +22,34 @@ with lib;
       else "/var/empty";
   in {
     options = {
-      type = mkOption {type = types.enum ["longrun" "oneshot" "bundle"];};
+      type = mkOption {
+        type = types.enum ["longrun" "oneshot" "bundle"];
+        description = "s6-rc サービスの種別（longrun / oneshot / bundle）";
+      };
       run = mkOption {
         type = types.lines;
         default = "";
+        description = "type = \"longrun\" のときに実行する起動スクリプト本文";
       };
       up = mkOption {
         type = types.lines;
         default = "";
+        description = "type = \"oneshot\" の起動時に実行するスクリプト本文";
       };
       down = mkOption {
         type = types.lines;
         default = "";
+        description = "type = \"oneshot\" の停止時に実行するスクリプト本文";
       };
       dependencies = mkOption {
         type = types.listOf types.str;
         default = [];
+        description = "このサービスより先に起動しておくべき依存サービス名一覧";
       };
       notification-fd = mkOption {
         type = types.nullOr types.int;
         default = null;
+        description = "longrun サービスの readiness notification に使うファイルディスクリプタ番号（null の場合は無効）";
       };
       format = mkOption {
         type = types.enum ["execline" "sh"];

@@ -17,9 +17,11 @@ with lib; let
       text = mkOption {
         type = types.nullOr types.lines;
         default = null;
+        description = "ファイル内容の文字列（指定すると source に自動で設定される）";
       };
       source = mkOption {
         type = types.path;
+        description = "配置するソースファイルのパス（text 指定時は自動設定）";
       };
       target = mkOption {
         type = types.str;
@@ -61,18 +63,22 @@ with lib; let
       shell = mkOption {
         type = types.str;
         default = "/bin/sh";
+        description = "ユーザーのログインシェルパス";
       };
       home = mkOption {
         type = types.nullOr types.str;
         default = null;
+        description = "ホームディレクトリの絶対パス（null の場合は /home/<name>）";
       };
       createHome = mkOption {
         type = types.bool;
         default = true;
+        description = "ホームディレクトリを自動作成するかどうか";
       };
       createRuntimeDir = mkOption {
         type = types.bool;
         default = true;
+        description = "/run/user/<uid> を作成するかどうかのフラグ（isSessionUser の既定判定に使用）";
       };
 
       # このユーザーがログインセッション・ランタイムサービスを持つか
@@ -86,18 +92,22 @@ with lib; let
       description = mkOption {
         type = types.str;
         default = "";
+        description = "/etc/passwd の GECOS（ユーザー説明）フィールド";
       };
       extraGroups = mkOption {
         type = types.listOf types.str;
         default = [];
+        description = "プライマリグループ以外に追加で所属させるグループ名一覧";
       };
       initialHashedPassword = mkOption {
         type = types.nullOr types.str;
         default = null;
+        description = "初期パスワードのハッシュ文字列（null の場合は未指定）";
       };
       hashedPasswordSecret = mkOption {
         type = types.nullOr types.str;
         default = null;
+        description = "ハッシュ済みパスワードを格納したシークレット名（null の場合は未使用）";
       };
 
       # ★ 汎用: ユーザー固有 s6-rc サービス定義 (s6.services に配置)
@@ -210,6 +220,7 @@ in {
     gids = mkOption {
       type = types.attrsOf types.int;
       default = {};
+      description = "システム全体で共有するグループ名と GID の対応表（/etc/group 生成に使用）";
     };
 
     sessionUsers = mkOption {

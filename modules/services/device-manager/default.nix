@@ -21,6 +21,7 @@ in {
     type = lib.types.bool;
     readOnly = true;
     default = cfg != "none";
+    description = "deviceManager が \"none\" 以外で有効かどうか（読み取り専用）";
   };
 
   # ★ 追加: 全 Wayland WM や X11 から共通で使える udev API スタブ

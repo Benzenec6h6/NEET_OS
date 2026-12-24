@@ -33,6 +33,7 @@ with lib; let
       enable = mkOption {
         type = types.bool;
         default = true;
+        description = "このテーブルを適用対象に含めるかどうか";
       };
       name = mkOption {
         type = types.str;

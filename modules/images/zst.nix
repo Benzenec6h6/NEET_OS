@@ -165,10 +165,12 @@ in {
     disk = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
+      description = "イメージ作成対象とする disks.devices のディスク名（null の場合は未指定）";
     };
     diskSize = lib.mkOption {
       type = lib.types.int;
       default = 4096;
+      description = "生成する通常ディスクイメージのサイズ（MiB 単位。Live インストーラ時は自動計算）";
     };
   };
 

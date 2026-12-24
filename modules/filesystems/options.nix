@@ -4,18 +4,22 @@
       mountPoint = lib.mkOption {
         type = lib.types.str;
         default = name;
+        description = "マウント先パス（省略時は属性名を使用）";
       };
       device = lib.mkOption {
         type = lib.types.str;
         default = "";
+        description = "マウント対象のデバイスパス、UUID/LABEL 指定、または擬似ファイルシステム名";
       };
       fsType = lib.mkOption {
         type = lib.types.str;
         default = "auto";
+        description = "ファイルシステム種別（例: ext4, btrfs, vfat）。省略時は auto";
       };
       options = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = ["defaults"];
+        description = "mount に渡すマウントオプション一覧";
       };
       neededForBoot = lib.mkOption {
         type = lib.types.bool;
@@ -30,14 +34,17 @@
       keepOldRoots = lib.mkOption {
         type = lib.types.ints.unsigned;
         default = 3;
+        description = "resetOnBoot = true のときに保持する退避済み旧世代数";
       };
       dump = lib.mkOption {
         type = lib.types.int;
         default = 0;
+        description = "fstab の dump フィールド（バックアップ対象指定）。通常は 0";
       };
       pass = lib.mkOption {
         type = lib.types.int;
         default = 0;
+        description = "fstab の pass フィールド（fsck の順序指定）。通常は 0";
       };
       initrdOnly = lib.mkOption {
         type = lib.types.bool;

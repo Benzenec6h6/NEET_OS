@@ -19,7 +19,7 @@
 
   optionsDoc = pkgs.nixosOptionsDoc {
     options = testSystem.options;
-    warningsAreErrors = false;
+    #warningsAreErrors = false;
   };
 in {
   checks =

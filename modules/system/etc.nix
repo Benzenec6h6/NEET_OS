@@ -14,23 +14,31 @@
       text = lib.mkOption {
         type = lib.types.nullOr lib.types.lines;
         default = null;
+        description = "ファイル内容の文字列（指定すると source に自動で設定される）";
       };
-      source = lib.mkOption {type = lib.types.path;};
+      source = lib.mkOption {
+        type = lib.types.path;
+        description = "配置するソースファイルのパス（text 指定時は自動設定）";
+      };
       target = lib.mkOption {
         type = lib.types.str;
         default = name;
+        description = "/etc からの相対配置パス（省略時は属性名を使用）";
       };
       mode = lib.mkOption {
         type = lib.types.str;
         default = "symlink";
+        description = "配置モード（\"symlink\" でシンボリックリンク、それ以外の権限指定時は実体配置用の .mode / .uid / .gid を生成）";
       };
       uid = lib.mkOption {
         type = lib.types.int;
         default = 0;
+        description = "mode が \"symlink\" 以外のときの所有者 UID";
       };
       gid = lib.mkOption {
         type = lib.types.int;
         default = 0;
+        description = "mode が \"symlink\" 以外のときの所有グループ GID";
       };
     };
     config.source = lib.mkIf (config.text != null) (pkgs.writeText "etc-${name}" config.text);
@@ -55,6 +63,7 @@ in {
     environment.etc = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule etcOpts);
       default = {};
+      description = "/etc 配下に配置する静的ファイル群";
     };
 
     system.etc.package = lib.mkOption {

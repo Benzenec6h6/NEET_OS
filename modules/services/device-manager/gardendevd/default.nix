@@ -45,11 +45,13 @@ in {
     extraArgs = lib.mkOption {
       type = with lib.types; listOf str;
       default = [];
+      description = "gardendevd デーモン起動時に追加で渡すコマンドライン引数一覧";
     };
 
     path = lib.mkOption {
       type = with lib.types; listOf path;
       default = [];
+      description = "gardendevd の実行時 PATH に追加するパッケージ一覧（udev ルールからのコマンド呼び出し用）";
     };
   };
 

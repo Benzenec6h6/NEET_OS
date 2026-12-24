@@ -109,22 +109,26 @@ in {
     };
 
     settings = lib.mkOption {
+      description = "sshd_config に出力する設定（freeform で任意のディレクティブも指定可能）";
       type = lib.types.submodule {
         freeformType = settingsFormat.type;
         options = {
           AddressFamily = lib.mkOption {
             type = lib.types.enum ["any" "inet" "inet6"];
             default = "any";
+            description = "sshd が使用するアドレスファミリ（any / inet / inet6）";
           };
 
           Banner = lib.mkOption {
             type = lib.types.either (lib.types.enum ["none"]) lib.types.path;
             default = "none";
+            description = "認証前に表示するバナーファイルのパス（\"none\" で無効）";
           };
 
           HostKey = lib.mkOption {
             type = with lib.types; listOf path;
             default = [];
+            description = "sshd が使用するホスト秘密鍵のパス一覧（スペース区切りで出力）";
           };
 
           LogLevel = lib.mkOption {
@@ -140,6 +144,7 @@ in {
               "DEBUG3"
             ];
             default = "INFO";
+            description = "sshd のログ出力レベル";
           };
 
           UsePAM =
@@ -151,6 +156,7 @@ in {
           PasswordAuthentication = lib.mkOption {
             type = lib.types.bool;
             default = true;
+            description = "パスワード認証を許可するかどうか";
           };
 
           PermitRootLogin = lib.mkOption {
@@ -162,21 +168,26 @@ in {
               "forced-commands-only"
               "no"
             ];
+            description = "root ユーザーの SSH ログイン許可ポリシー";
           };
 
           ListenAddress = lib.mkOption {
             type = with lib.types; coercedTo str lib.singleton (listOf str);
             default = [];
+            description = "待ち受けるローカルアドレス一覧（単一文字列の指定も可）";
           };
 
           Port = lib.mkOption {
             type = with lib.types; listOf port;
             default = [22];
+            description = "sshd が待ち受けるポート番号一覧（スペース区切りで出力）";
           };
 
           KbdInteractiveAuthentication = lib.mkOption {
             type = lib.types.bool;
             default = cfg.settings.PasswordAuthentication;
+            defaultText = lib.literalExpression "config.services.openssh.settings.PasswordAuthentication";
+            description = "キーボードインタラクティブ認証を許可するかどうか";
           };
 
           KexAlgorithms = lib.mkOption {
@@ -187,6 +198,7 @@ in {
               "curve25519-sha256@libssh.org"
               "diffie-hellman-group-exchange-sha256"
             ];
+            description = "許可する鍵交換アルゴリズム一覧（カンマ区切りで出力）";
           };
 
           Macs = lib.mkOption {
@@ -196,11 +208,13 @@ in {
               "hmac-sha2-256-etm@openssh.com"
               "umac-128-etm@openssh.com"
             ];
+            description = "許可する MAC アルゴリズム一覧（カンマ区切りで出力）";
           };
 
           StrictModes = lib.mkOption {
             type = lib.types.bool;
             default = true;
+            description = "ログイン前にユーザーのホームディレクトリや authorized_keys の権限を厳格に検査するかどうか";
           };
 
           Ciphers = lib.mkOption {
@@ -213,6 +227,7 @@ in {
               "aes192-ctr"
               "aes128-ctr"
             ];
+            description = "許可する暗号方式一覧（カンマ区切りで出力）";
           };
         };
       };

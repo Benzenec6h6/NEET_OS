@@ -17,6 +17,7 @@ in {
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [pkgs.pkgsStatic.mergerfs];
+        description = "initrd 内で使用する mergerfs パッケージ一覧（既定は静的リンク版）";
       };
     };
 
@@ -29,6 +30,7 @@ in {
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [pkgs.mergerfs];
+        description = "システムに導入する mergerfs パッケージ一覧";
       };
     };
   };
@@ -42,7 +44,6 @@ in {
 
     (lib.mkIf cfgInitrd.enable {
       boot.initrd.supportedFilesystems.fuse.enable = true;
-      boot.initrd.supportedFilesystems."fuse.mergerfs".packages = cfgInitrd.packages;
     })
   ];
 }
