@@ -28,17 +28,17 @@
       mode = lib.mkOption {
         type = lib.types.str;
         default = "symlink";
-        description = "Deployment mode ("symlink" for symlinks; otherwise generates .mode/.uid/.gid for regular files)";
+        description = "Deployment mode (\"symlink\" for symlinks; otherwise generates .mode/.uid/.gid for regular files)";
       };
       uid = lib.mkOption {
         type = lib.types.int;
         default = 0;
-        description = "Owner UID when mode is not "symlink"";
+        description = "Owner UID when mode is not \"symlink\"";
       };
       gid = lib.mkOption {
         type = lib.types.int;
         default = 0;
-        description = "Owner GID when mode is not "symlink"";
+        description = "Owner GID when mode is not \"symlink\"";
       };
     };
     config.source = lib.mkIf (config.text != null) (pkgs.writeText "etc-${name}" config.text);

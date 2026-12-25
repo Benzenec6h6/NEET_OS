@@ -21,10 +21,10 @@ in {
     type = lib.types.bool;
     readOnly = true;
     default = cfg != "none";
-    description = "Whether a device manager other than "none" is active (read-only)";
+    description = "Whether a device manager other than \"none\" is active (read-only)";
   };
 
-  # ★ 追加: 全 Wayland WM や X11 から共通で使える udev API スタブ
+  # 全 Wayland WM や X11 から共通で使える udev API スタブ
   options.services.deviceManagerUdevApi = lib.mkOption {
     type = lib.types.nullOr lib.types.package;
     readOnly = true;
@@ -37,7 +37,7 @@ in {
     description = "libudev compatibility stub package for non-systemd environments";
   };
 
-  # ★ 追加: スタブ版 libudev を注入済みの共通 libinput
+  # スタブ版 libudev を注入済みの共通 libinput
   options.services.deviceManagerLibinput = lib.mkOption {
     type = lib.types.package;
     readOnly = true;

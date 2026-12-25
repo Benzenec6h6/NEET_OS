@@ -23,12 +23,12 @@
       subtree_control = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Value written to cgroup.subtree_control (e.g. "+cpu +memory +pids"); null leaves it unchanged";
+        description = "Value written to cgroup.subtree_control (e.g. \"+cpu +memory +pids\"); null leaves it unchanged";
       };
       settings = lib.mkOption {
         type = lib.types.attrsOf lib.types.str;
         default = {};
-        description = "Attribute set of control filenames and values inside the cgroup (e.g. { "memory.max" = "2G"; })";
+        description = "Attribute set of control filenames and values inside the cgroup (e.g. { \" memory.max \" = \" 2 G \"; })";
       };
     };
   };
