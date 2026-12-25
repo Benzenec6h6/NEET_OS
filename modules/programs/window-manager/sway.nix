@@ -73,7 +73,7 @@ in {
       package = mkOption {
         type = types.package;
         default = swayPackage;
-        description = "使用する Sway パッケージ";
+        description = "Sway package to use";
       };
     };
 
@@ -98,13 +98,13 @@ in {
           configFile = mkOption {
             type = types.nullOr types.path;
             default = null;
-            description = "ユーザー固有の Sway 設定ファイルパス";
+            description = "User-specific Sway configuration file path";
           };
 
           extraConfig = mkOption {
             type = types.lines;
             default = "";
-            description = "インラインで書くユーザー固有の Sway 設定";
+            description = "Inline user-specific Sway configuration";
           };
         };
 
@@ -112,7 +112,7 @@ in {
           assertions = [
             {
               assertion = !(hasConfigFile && hasExtraConfig);
-              message = "neet.users.${name}.programs.sway: `configFile` と `extraConfig` を両方指定することはできません。";
+              message = "neet.users.${name}.programs.sway: cannot set both `configFile` and `extraConfig`.";
             }
           ];
 

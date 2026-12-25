@@ -36,19 +36,19 @@ in {
     enable = mkOption {
       type = types.bool;
       default = true;
-      description = "DNS による名前解決ができるようになるまで待機する同期サービス";
+      description = "Synchronization service waiting until DNS name resolution works";
     };
 
     targetHost = mkOption {
       type = types.str;
       default = "one.one.one.one";
-      description = "疎通確認（名前解決テスト）に使用するホスト名";
+      description = "Hostname used for reachability (name resolution) checks";
     };
 
     timeout = mkOption {
       type = types.int;
       default = 15;
-      description = "DNS 疎通待機の最大タイムアウト秒数";
+      description = "Maximum timeout in seconds while waiting for DNS reachability";
     };
   };
 

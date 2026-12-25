@@ -13,13 +13,13 @@ in {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "initrd 内で fuse を有効にするかどうか";
+        description = "Whether to enable FUSE inside initrd";
       };
 
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [];
-        description = "initrd 内に含める fuse 関連パッケージ";
+        description = "FUSE-related packages to include in initrd";
       };
     };
 
@@ -28,13 +28,13 @@ in {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "システムで fuse を有効にするかどうか";
+        description = "Whether to enable FUSE on the system";
       };
 
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [pkgs.fuse3];
-        description = "システムに含める fuse 関連パッケージ";
+        description = "FUSE-related packages to include on the system";
       };
     };
   };

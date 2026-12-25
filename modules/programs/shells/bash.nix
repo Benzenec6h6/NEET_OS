@@ -29,7 +29,7 @@ in {
       interactiveShellInit = mkOption {
         type = types.lines;
         default = "";
-        description = "全ユーザー共通で /etc/bashrc の末尾に追加する初期化コード";
+        description = "Initialization code appended to /etc/bashrc for all users";
       };
     };
 
@@ -51,13 +51,13 @@ in {
               ll = "ls -la";
               gs = "git status";
             };
-            description = "ユーザー '${name}' 専用の Bash エイリアス";
+            description = "Bash aliases specific to user '${name}'";
           };
 
           bashrcExtra = mkOption {
             type = types.lines;
             default = "";
-            description = "ユーザー '${name}' の ~/.bashrc の末尾に追加するスクリプト";
+            description = "Script appended to ~/.bashrc for user '${name}'";
           };
         };
 

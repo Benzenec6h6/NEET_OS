@@ -12,26 +12,26 @@ in {
     enable = mkOption {
       type = types.bool;
       default = false;
-      description = "iwd (Wireless Daemon) をシステムサービスとして有効化するかどうか";
+      description = "Whether to enable iwd (Wireless Daemon) as a system service";
     };
 
     package = mkOption {
       type = types.package;
       default = pkgs.iwd;
       defaultText = literalExpression "pkgs.iwd";
-      description = "使用する iwd パッケージ";
+      description = "iwd package to use";
     };
 
     debug = mkOption {
       type = types.bool;
       default = false;
-      description = "デバッグログを有効化するかどうか";
+      description = "Whether to enable debug logging";
     };
 
     settings = mkOption {
       type = format.type;
       default = {};
-      description = "iwd の設定 (詳細は iwd.config(5) を参照)";
+      description = "iwd configuration (see iwd.config(5))";
     };
   };
 

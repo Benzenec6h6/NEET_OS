@@ -25,7 +25,7 @@ in {
     enable = mkOption {
       type = types.bool;
       default = true;
-      description = "dhcpcd をシステムサービスとして有効化するかどうか";
+      description = "Whether to enable dhcpcd as a system service";
     };
 
     package = mkOption {
@@ -34,19 +34,19 @@ in {
         withUdev = false; # mdevd 環境なので udev プラグインを無効化する！
       };
       defaultText = literalExpression "pkgs.dhcpcd.override { withUdev = false; }";
-      description = "使用する dhcpcd パッケージ";
+      description = "dhcpcd package to use";
     };
 
     debug = mkOption {
       type = types.bool;
       default = false;
-      description = "デバッグログを有効化するかどうか";
+      description = "Whether to enable debug logging";
     };
 
     extraArgs = mkOption {
       type = types.listOf types.str;
       default = [];
-      description = "dhcpcd に渡す追加引数";
+      description = "Extra arguments passed to dhcpcd";
     };
 
     settings = mkOption {
@@ -56,33 +56,33 @@ in {
           broadcast = mkOption {
             type = types.nullOr types.bool;
             default = null;
-            description = "ブロードキャストでリプライを返すよう要求";
+            description = "Request replies via broadcast";
           };
           duid = mkOption {
             type = types.nullOr types.bool;
             default = null;
-            description = "DHCP Unique Identifier (DUID) を使用";
+            description = "Use DHCP Unique Identifier (DUID)";
           };
           ipv4only = mkOption {
             type = types.nullOr types.bool;
             default = null;
-            description = "IPv4 のみ設定";
+            description = "Configure IPv4 only";
           };
           ipv6only = mkOption {
             type = types.nullOr types.bool;
             default = null;
-            description = "IPv6 のみ設定";
+            description = "Configure IPv6 only";
           };
         };
       };
       default = {};
-      description = "dhcpcd.conf の設定";
+      description = "dhcpcd.conf configuration";
     };
 
     configFile = mkOption {
       type = types.path;
       default = format.generate "dhcpcd.conf" (filterAttrs (_: v: v != null) cfg.settings);
-      description = "生成された dhcpcd.conf";
+      description = "Generated dhcpcd.conf";
     };
   };
 

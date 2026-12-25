@@ -15,7 +15,7 @@
     microcodePackage = lib.mkOption {
       default = defaultPackage;
       type = lib.types.package;
-      description = "${vendorName} CPU 用マイクロコード更新イメージを含むパッケージ";
+      description = "Package containing a microcode update image for the ${vendorName} CPU";
     };
   };
 

@@ -12,26 +12,26 @@ in {
     keyPath = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/sbctl/keys/db/db.key";
-      description = "セキュアブート秘密鍵 (db.key) のパス";
+      description = "Path to Secure Boot private key (db.key)";
     };
 
     certPath = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/sbctl/keys/db/db.pem";
-      description = "セキュアブート証明書 (db.pem) のパス";
+      description = "Path to Secure Boot certificate (db.pem)";
     };
 
     # TPM ポリシー署名用の専用鍵ペア
     tpmPolicyKeyPath = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/sbctl/keys/tpm-pcr.key";
-      description = "TPM PolicyAuthorize 署名用秘密鍵 (RSA 2048) のパス";
+      description = "Path to TPM PolicyAuthorize signing private key (RSA 2048)";
     };
 
     tpmPolicyPubPath = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/sbctl/keys/tpm-pcr.pub.pem";
-      description = "TPM PolicyAuthorize 検証用公開鍵 (PEM) のパス";
+      description = "Path to TPM PolicyAuthorize verification public key (PEM)";
     };
   };
 

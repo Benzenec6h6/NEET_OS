@@ -22,7 +22,7 @@ in {
     # 1. stage2Init の提供
     system.build.stage2Init = stage2Init;
 
-    # ★ 2. Stage 2 (s6) に必要なディレクトリをここで自己完結して宣言
+    # 2. Stage 2 (s6) に必要なディレクトリをここで自己完結して宣言
     system.stateDirectories = [
       {
         path = "/run/service";

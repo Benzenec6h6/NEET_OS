@@ -24,78 +24,78 @@ with lib;
     options = {
       type = mkOption {
         type = types.enum ["longrun" "oneshot" "bundle"];
-        description = "s6-rc サービスの種別（longrun / oneshot / bundle）";
+        description = "s6-rc Service Type (longrun / oneshot / bundle)";
       };
       run = mkOption {
         type = types.lines;
         default = "";
-        description = "type = \"longrun\" のときに実行する起動スクリプト本文";
+        description = "Startup script body for type = \"longrun\".";
       };
       up = mkOption {
         type = types.lines;
         default = "";
-        description = "type = \"oneshot\" の起動時に実行するスクリプト本文";
+        description = "Startup script body for type = \"oneshot\".";
       };
       down = mkOption {
         type = types.lines;
         default = "";
-        description = "type = \"oneshot\" の停止時に実行するスクリプト本文";
+        description = "Shutdown script body for type = \"oneshot\".";
       };
       dependencies = mkOption {
         type = types.listOf types.str;
         default = [];
-        description = "このサービスより先に起動しておくべき依存サービス名一覧";
+        description = "List of dependent services that should be started before this service";
       };
       notification-fd = mkOption {
         type = types.nullOr types.int;
         default = null;
-        description = "longrun サービスの readiness notification に使うファイルディスクリプタ番号（null の場合は無効）";
+        description = "The file descriptor number used for the longrun service's readiness notification (disabled if null)";
       };
       format = mkOption {
         type = types.enum ["execline" "sh"];
         default = "execline";
-        description = "oneshot スクリプトの記述言語 (execline または sh)";
+        description = "oneshot script language (execline or sh)";
       };
       autoStart = mkOption {
         type = types.bool;
         default = true;
-        description = "ブート時/セッション開始時に自動起動する (top bundle に含める) かどうか";
+        description = "Whether to start automatically at boot time or when a session begins (include in the top bundle)";
       };
       contents = mkOption {
         type = types.listOf types.str;
         default = [];
         description = ''
-          type = "bundle" のときのメンバー(サービス名。ログ付きなら元の名前でよい)。
-          バンドル側がメンバーを決める場合に使う。メンバー側から参加させたい場合は partOf を使う。
+          Members when `type = “bundle”` (service names; if logging is enabled, the original names may be used).
+          This is used when the bundle determines the members. To have members join the bundle, use `partOf`.
         '';
       };
       partOf = mkOption {
         type = types.listOf types.str;
         default = [];
-        description = "このサービスを所属させるバンドル一覧。メンバーが分散するもの (例: graphical-session) 向け。";
+        description = "A list of bundles to which this service belongs. Intended for services with distributed components (e.g., graphical-session).";
       };
 
       envdirs = mkOption {
         type = types.listOf types.str;
         default = [];
-        description = "起動前に s6-envdir で読み込む環境変数ディレクトリ一覧";
+        description = "List of environment variable directories loaded by s6-envdir before startup";
       };
 
       onSwitch = mkOption {
         type = types.enum ["restart-if-changed" "always" "never"];
         default = "restart-if-changed";
         description = ''
-          switch 時の扱い。
-          restart-if-changed: 定義が変わったときだけ再起動
-          always: 毎回再起動(収束系 oneshot 向け)
-          never: 自動では再起動しない。変更は保留され、次の再起動で反映される
+          Behavior when switching.
+          restart-if-changed: Restarts only when the definition changes
+          always: Restarts every time (for convergent one-shot systems)
+          never: Does not restart automatically. Changes are held and applied at the next restart
         '';
       };
 
       loadSecrets = mkOption {
         type = types.bool;
         default = false;
-        description = "シークレット復号サービスへの依存と読み込みを自動化";
+        description = "Automate Dependencies on and Loading of the Secret Decryption Service";
       };
 
       log = {
@@ -103,7 +103,7 @@ with lib;
           type = types.bool;
           default = config.type == "longrun";
           defaultText = literalExpression ''config.type == "longrun"'';
-          description = "s6-log によるロガーの自動生成";
+          description = "Automatic Logger Generation Using s6-log";
         };
         user = mkOption {
           type = types.str;
@@ -111,7 +111,7 @@ with lib;
             if isUser
             then username
             else "s6log";
-          description = "s6-log を実行するユーザー";
+          description = "The user running s6-log";
         };
         dirs = mkOption {
           type = types.listOf types.str;
@@ -119,19 +119,19 @@ with lib;
             if isUser
             then ["${resolvedHome}/.local/state/log/${name}"]
             else ["/var/log/${name}"];
-          description = "事前に作成するログディレクトリ";
+          description = "Log directory to be created in advance";
         };
         args = mkOption {
           type = types.listOf types.str;
           default = ["n10" "s1000000" "T" (head config.log.dirs)];
-          description = "s6-log に渡す引数";
+          description = "Arguments passed to s6-log";
         };
       };
 
       logRun = mkOption {
         type = types.nullOr types.lines;
         default = null;
-        description = "ロガーの run スクリプトを丸ごと上書きする";
+        description = "Overwrite the entire “run” script in the logger";
       };
     };
   }

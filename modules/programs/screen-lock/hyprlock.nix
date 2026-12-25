@@ -19,7 +19,7 @@ in {
       package = mkOption {
         type = types.package;
         default = pkgs.hyprlock;
-        description = "使用する hyprlock パッケージ";
+        description = "hyprlock package to use";
       };
 
       defaultConfig = mkOption {
@@ -38,7 +38,7 @@ in {
               fade_on_empty = false
           }
         '';
-        description = "ユーザー設定がない場合に /etc/hypr/hyprlock.conf として使われるデフォルト設定";
+        description = "Default configuration used as /etc/hypr/hyprlock.conf when no user config is set";
       };
     };
 
@@ -64,19 +64,19 @@ in {
             type = types.bool;
             # システムで有効、かつ sessionUsers ならデフォルトで利用可能
             default = cfg.enable && (hasAttr name sysConfig.neet.sessionUsers);
-            description = "ユーザー '${name}' で hyprlock を有効化するか";
+            description = "Whether to enable hyprlock for user '${name}'";
           };
 
           configFile = mkOption {
             type = types.nullOr types.path;
             default = null;
-            description = "外部の hyprlock.conf ファイルパス";
+            description = "External hyprlock.conf file path";
           };
 
           extraConfig = mkOption {
             type = types.lines;
             default = "";
-            description = "インラインで書くユーザー固有の hyprlock 設定";
+            description = "Inline user-specific hyprlock configuration";
           };
         };
 
@@ -84,7 +84,7 @@ in {
           assertions = [
             {
               assertion = !(hasConfigFile && hasExtraConfig);
-              message = "neet.users.${name}.programs.screen-lock.hyprlock: `configFile` と `extraConfig` を両方指定することはできません。";
+              message = "neet.users.${name}.programs.screen-lock.hyprlock: cannot set both `configFile` and `extraConfig`.";
             }
           ];
 

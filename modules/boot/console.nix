@@ -4,51 +4,51 @@
   ...
 }: {
   options.boot = {
-    # 1. 画面用 (Virtual Terminal)
+    # 1. Display (virtual terminal)
     vt = {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "グラフィカルコンソール (VT) 出力を有効にするか";
+        description = "Whether to enable the virtual terminal (VT) console.";
       };
 
       consoles = lib.mkOption {
         type = lib.types.listOf lib.types.int;
         default = [1];
         example = [1 2 3];
-        description = "有効化する仮想端末番号のリスト (/dev/tty<N>)";
+        description = "List of virtual terminal numbers to enable (/dev/tty<N>).";
       };
     };
 
-    # 2. デバッグ用 (Serial)
+    # 2. Debugging (serial)
     serial = {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "シリアルコンソール (/dev/ttyS* 等) を有効にするか";
+        description = "Whether to enable the serial console (e.g. /dev/ttyS*).";
       };
 
       device = lib.mkOption {
         type = lib.types.str;
         default = "ttyS0";
-        description = "シリアルコンソールのデバイス名";
+        description = "Serial console device name.";
       };
 
       speed = lib.mkOption {
         type = lib.types.int;
         default = 115200;
-        description = "シリアル通信速度 (ボーレート)";
+        description = "Serial baud rate.";
       };
     };
 
-    # 3. プライマリ出力先
+    # 3. Primary console
     primaryConsole = lib.mkOption {
       type = lib.types.enum ["vt" "serial"];
       default =
         if config.boot.serial.enable
         then "serial"
         else "vt";
-      description = "カーネルメッセージ (dmesg) や Stage1 の最優先出力先";
+      description = "Primary output for kernel messages (dmesg) and Stage 1.";
     };
   };
 }

@@ -9,25 +9,25 @@
       default = pkgs.linuxPackages;
       defaultText = lib.literalExpression "pkgs.linuxPackages";
       type = lib.types.raw;
-      description = "使用するカーネルパッケージ（標準は最新のLTSなど）";
+      description = "Kernel package to use (typically latest LTS or similar)";
     };
 
     boot.kernelParams = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
-      description = "カーネルパラメータ";
+      description = "Kernel parameters";
     };
 
     boot.kernelModules = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
-      description = "Stage 2 で自動ロードするモジュール";
+      description = "Kernel modules to auto-load in Stage 2";
     };
 
     boot.extraModulePackages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default = [];
-      description = "カーネルツリーに含める外部カーネルモジュールパッケージ (nvidia等)";
+      description = "External kernel module packages to include in the kernel tree (e.g. nvidia)";
     };
 
     system.modulesTree = lib.mkOption {

@@ -17,7 +17,7 @@ in {
       type = types.listOf types.str;
       default = [];
       internal = true;
-      description = "有効化されているWMの名前一覧 (各WMモジュールが自己申告する)";
+      description = "List of enabled WM names (self-reported by each WM module)";
     };
   };
 

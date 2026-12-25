@@ -36,7 +36,7 @@ in {
       rules = mkOption {
         type = types.lines;
         default = "";
-        description = "Stage 1 (initrd) 専用の mdev.conf。ディスクと基本ノードのみ。";
+        description = "Stage 1 (initrd)-only mdev.conf (disks and basic device nodes only)";
       };
     };
 
@@ -45,7 +45,7 @@ in {
       rules = mkOption {
         type = types.lines;
         default = "";
-        description = "Stage 2 専用の mdev.conf。デバイスManagerが mdevd の時のみ使用。";
+        description = "Stage 2-only mdev.conf (used only when the device manager is mdevd)";
       };
     };
   };

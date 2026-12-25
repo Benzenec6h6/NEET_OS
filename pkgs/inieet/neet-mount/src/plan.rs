@@ -32,7 +32,6 @@ pub struct MountEntry {
     pub requires: Vec<String>,
     #[serde(rename = "outsideRoot", default)]
     pub outside_root: bool,
-    // ★ 追加: ファイル単位の bind マウントフラグ
     #[serde(rename = "isFile", default)]
     pub is_file: bool,
 }

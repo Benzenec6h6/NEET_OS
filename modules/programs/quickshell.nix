@@ -42,13 +42,13 @@ in {
       package = mkOption {
         type = types.package;
         default = pkgs.quickshell;
-        description = "使用する Quickshell パッケージ";
+        description = "Quickshell package to use";
       };
 
       configDir = mkOption {
         type = types.nullOr types.path;
         default = null;
-        description = "システム共通の Quickshell 設定ディレクトリ。null の場合は ~/.config/quickshell を参照";
+        description = "System-wide Quickshell config directory (defaults to ~/.config/quickshell when null)";
       };
     };
 
@@ -69,13 +69,13 @@ in {
           enable = mkOption {
             type = types.bool;
             default = cfg.enable && config.isSessionUser;
-            description = "ユーザー '${name}' で Quickshell を起動するかどうか";
+            description = "Whether to start Quickshell for user '${name}'";
           };
 
           configDir = mkOption {
             type = types.nullOr types.path;
             default = cfg.configDir;
-            description = "ユーザー固有の Quickshell 設定ディレクトリ。null の場合は ~/.config/quickshell を参照";
+            description = "User-specific Quickshell config directory (defaults to ~/.config/quickshell when null)";
           };
         };
 

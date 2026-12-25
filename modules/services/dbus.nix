@@ -22,13 +22,13 @@ in {
     package = mkOption {
       type = types.package;
       default = pkgs.dbus;
-      description = "使用する D-Bus パッケージ";
+      description = "D-Bus package to use";
     };
 
     packages = mkOption {
       type = types.listOf types.path;
       default = [];
-      description = "D-Bus設定ファイルを取り込むパッケージのリスト。";
+      description = "Packages whose D-Bus configuration files are included";
     };
   };
 

@@ -38,7 +38,7 @@ in {
     package = mkOption {
       type = types.package;
       default = pkgs.fcron;
-      description = "使用する fcron パッケージ";
+      description = "fcron package to use";
     };
 
     systab = mkOption {
@@ -48,31 +48,31 @@ in {
         "&bootrun 0 3 * * * root /run/current-system/bin/rebuild.sh"
         "&bootrun @daily root fstrim -av"
       ];
-      description = "システム全体 (root権限) で定期実行するタスクの一覧";
+      description = "Tasks executed periodically system-wide (as root)";
     };
 
     allow = mkOption {
       type = types.listOf types.str;
       default = ["root"];
-      description = "fcrontab の使用を許可するユーザーの一覧 (/etc/fcron.allow)";
+      description = "Users allowed to use fcrontab (/etc/fcron.allow)";
     };
 
     deny = mkOption {
       type = types.listOf types.str;
       default = ["all"];
-      description = "fcrontab の使用を拒否するユーザーの一覧 (/etc/fcron.deny)";
+      description = "Users denied from using fcrontab (/etc/fcron.deny)";
     };
 
     extraConfig = mkOption {
       type = types.lines;
       default = "";
-      description = "fcron.conf に追加する任意の設定ディレクティブ";
+      description = "Extra configuration directives appended to fcron.conf";
     };
 
     extraArgs = mkOption {
       type = types.listOf types.str;
       default = [];
-      description = "fcron デーモンに渡す追加のコマンドライン引数";
+      description = "Extra command-line arguments passed to the fcron daemon";
     };
   };
 

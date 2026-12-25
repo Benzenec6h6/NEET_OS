@@ -13,7 +13,7 @@ in {
     package = mkOption {
       type = types.package;
       default = pkgs.util-linux;
-      description = "fstrim コマンドを提供するパッケージ";
+      description = "Package providing the fstrim command";
     };
 
     interval = mkOption {
@@ -29,7 +29,7 @@ in {
     extraArgs = mkOption {
       type = types.listOf types.str;
       default = ["-av"];
-      description = "fstrim に渡すコマンドライン引数 (-av: 全マウント対象・詳細出力)";
+      description = "Command-line arguments passed to fstrim (-av: all mounts, verbose output)";
     };
   };
 

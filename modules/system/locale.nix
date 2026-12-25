@@ -11,7 +11,7 @@ in {
       type = lib.types.str;
       default = "C.UTF-8";
       example = "ja_JP.UTF-8";
-      description = "デフォルトロケール (LANG)。";
+      description = "Default locale (LANG)";
     };
 
     extraLocaleSettings = lib.mkOption {
@@ -21,7 +21,7 @@ in {
         LC_TIME = "ja_JP.UTF-8";
         LC_NUMERIC = "en_US.UTF-8";
       };
-      description = "カテゴリごとの詳細なロケール設定 (LC_*)。";
+      description = "Per-category locale settings (LC_*)";
     };
   };
 

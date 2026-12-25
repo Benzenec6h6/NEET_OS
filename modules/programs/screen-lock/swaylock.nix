@@ -19,13 +19,13 @@ in {
       package = mkOption {
         type = types.package;
         default = pkgs.swaylock-effects;
-        description = "使用する swaylock パッケージ";
+        description = "swaylock package to use";
       };
 
       defaultConfig = mkOption {
         type = types.lines;
         default = "";
-        description = "ユーザー設定がない場合に /etc/swaylock/config として使われるデフォルト設定";
+        description = "Default configuration used as /etc/swaylock/config when no user config is set";
       };
     };
 
@@ -50,19 +50,19 @@ in {
           enable = mkOption {
             type = types.bool;
             default = cfg.enable && (hasAttr name sysConfig.neet.sessionUsers);
-            description = "ユーザー '${name}' で swaylock を有効化するか";
+            description = "Whether to enable swaylock for user '${name}'";
           };
 
           configFile = mkOption {
             type = types.nullOr types.path;
             default = null;
-            description = "外部の swaylock 設定ファイルパス";
+            description = "External swaylock configuration file path";
           };
 
           extraConfig = mkOption {
             type = types.lines;
             default = "";
-            description = "インラインで書くユーザー固有の swaylock 設定";
+            description = "Inline user-specific swaylock configuration";
           };
         };
 
@@ -70,7 +70,7 @@ in {
           assertions = [
             {
               assertion = !(hasConfigFile && hasExtraConfig);
-              message = "neet.users.${name}.programs.screen-lock.swaylock: `configFile` と `extraConfig` を両方指定することはできません。";
+              message = "neet.users.${name}.programs.screen-lock.swaylock: cannot set both `configFile` and `extraConfig`.";
             }
           ];
 

@@ -15,7 +15,7 @@ in {
       package = mkOption {
         type = types.package;
         default = pkgs.hypridle;
-        description = "使用する hypridle パッケージ";
+        description = "hypridle package to use";
       };
     };
 
@@ -43,13 +43,13 @@ in {
             type = types.nullOr types.path;
             default = null;
             example = literalExpression "./hypridle.conf";
-            description = "外部の hypridle.conf ファイルパス（extraConfig とは排他）";
+            description = "External hypridle.conf file path (mutually exclusive with extraConfig)";
           };
 
           extraConfig = mkOption {
             type = types.lines;
             default = "";
-            description = "インラインで設定を書く場合の内容（configFile とは排他）";
+            description = "Inline configuration contents (mutually exclusive with configFile)";
           };
         };
 
@@ -57,7 +57,7 @@ in {
           assertions = [
             {
               assertion = !(hasConfigFile && hasExtraConfig);
-              message = "neet.users.${name}.programs.idle.hypridle: `configFile` と `extraConfig` を両方指定することはできません。";
+              message = "neet.users.${name}.programs.idle.hypridle: cannot set both `configFile` and `extraConfig`.";
             }
           ];
 

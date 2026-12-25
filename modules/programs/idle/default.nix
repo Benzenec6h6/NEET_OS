@@ -21,7 +21,7 @@ with lib; {
         backend = mkOption {
           type = types.enum ["hypridle" "swayidle" "none"];
           default = "none";
-          description = "使用する idle デーモンのバックエンド";
+          description = "Idle daemon backend to use";
         };
       };
 

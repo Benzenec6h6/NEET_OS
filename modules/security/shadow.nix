@@ -28,9 +28,9 @@ with lib; let
     mapAttrsToList (name: u: ''
       _secret_file="/run/secrets/by-name/${u.hashedPasswordSecret}"
       if [ -s "$_secret_file" ]; then
-        # ★ 改善: cat を絶対パス化
+        # cat を絶対パス化
         _hash=$(${core}/bin/cat "$_secret_file")
-        # ★ 改善: sed を絶対パス化 (区切り文字は | )
+        # sed を絶対パス化 (区切り文字は | )
         ${sed} -i "s|^${name}:[^:]*:|${name}:''${_hash}:|" /etc/shadow
       else
         echo "shadow: [warning] Secret for user ${name} not found at $_secret_file"
@@ -46,7 +46,7 @@ in {
     assertions =
       mapAttrsToList (name: u: {
         assertion = config.neet.secrets ? ${u.hashedPasswordSecret};
-        message = "neet.users.${name}.hashedPasswordSecret '${u.hashedPasswordSecret}' に対応する neet.secrets が定義されていません。";
+        message = "neet.users.${name}.hashedPasswordSecret ‘${u.hashedPasswordSecret}’ has no corresponding neet.secrets definition.";
       })
       usersWithSecret;
 

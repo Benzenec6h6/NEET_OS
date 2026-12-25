@@ -16,7 +16,7 @@ in {
       package = mkOption {
         type = types.package;
         default = pkgs.hyprpolkitagent;
-        description = "使用する hyprpolkitagent パッケージ";
+        description = "hyprpolkitagent package to use";
       };
     };
 
@@ -35,7 +35,7 @@ in {
           package = mkOption {
             type = types.package;
             default = sysAgentCfg.package;
-            description = "ユーザー '${name}' が使用する hyprpolkitagent パッケージ";
+            description = "hyprpolkitagent package to use for user '${name}'";
           };
         };
 

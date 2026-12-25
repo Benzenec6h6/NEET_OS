@@ -15,7 +15,7 @@ in {
       type = lib.types.package;
       default = nvidiaPkg;
       defaultText = lib.literalExpression "config.hardware.nvidia.package";
-      description = "nvidia-powerdを含むNVIDIAドライバパッケージ";
+      description = "NVIDIA driver package containing nvidia-powerd";
     };
   };
 
@@ -23,11 +23,11 @@ in {
     assertions = [
       {
         assertion = config.hardware.nvidia.enable or false;
-        message = "services.nvidia-powerd モジュールには hardware.nvidia.enable = true が必要です。";
+        message = "services.nvidia-powerd requires hardware.nvidia.enable = true.";
       }
       {
         assertion = lib.versionAtLeast cfg.package.version "510.39.01";
-        message = "NVIDIA Dynamic Boost機能にはバージョン 510.39.01 以降のNVIDIAドライバが必要です。";
+        message = "NVIDIA Dynamic Boost requires NVIDIA driver version 510.39.01 or newer.";
       }
     ];
 

@@ -57,7 +57,7 @@ in {
       type = lib.types.nullOr lib.types.str;
       default = null;
       example = "root";
-      description = "自動ログインさせるユーザー名（プライマリコンソールにのみ適用）";
+      description = "Username for automatic login (applies only to the primary console)";
     };
   };
 

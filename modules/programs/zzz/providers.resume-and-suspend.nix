@@ -34,20 +34,20 @@
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "フックを有効にするかどうか";
+        description = "Whether to enable the hook";
       };
       event = lib.mkOption {
         type = lib.types.enum ["suspend" "hibernate" "resume"];
-        description = "トリガーとなるイベント";
+        description = "Event that triggers the hook";
       };
       action = lib.mkOption {
         type = lib.types.lines;
-        description = "実行するシェルスクリプト";
+        description = "Shell script to execute";
       };
       priority = lib.mkOption {
         type = lib.types.int;
         default = 500;
-        description = "実行順序の優先度 (数値が小さいほど先に実行)";
+        description = "Execution priority (lower numbers run earlier)";
       };
     };
   };
@@ -56,13 +56,13 @@ in {
     backend = lib.mkOption {
       type = lib.types.enum ["none" "zzz"];
       default = "none";
-      description = "使用するサスペンド/レジュームバックエンド";
+      description = "Suspend/resume backend to use";
     };
 
     hooks = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule hookOpts);
       default = {};
-      description = "サスペンド/復帰時に実行するフック";
+      description = "Hooks executed on suspend and resume";
     };
   };
 

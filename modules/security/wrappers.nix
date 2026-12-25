@@ -12,33 +12,33 @@ with lib; let
     options = {
       source = mkOption {
         type = types.path;
-        description = "ラッパー対象となるオリジナルの実行ファイルパス (例: \${pkgs.sudo-rs}/bin/sudo)";
+        description = "Path to the original executable to wrap (e.g., \${pkgs.sudo-rs}/bin/sudo).";
       };
       setuid = mkOption {
         type = types.bool;
         default = false;
-        description = "Setuid(root) ビットを付与するかどうか";
+        description = "Whether to set the setuid (root) bit.";
       };
       setgid = mkOption {
         type = types.bool;
         default = false;
-        description = "Setgid ビットを付与するかどうか";
+        description = "Whether to set the setgid bit.";
       };
       owner = mkOption {
         type = types.str;
         default = "root";
-        description = "バイナリの所有者";
+        description = "Owner of the binary.";
       };
       group = mkOption {
         type = types.str;
         default = "root";
-        description = "バイナリの所有グループ";
+        description = "Group of the binary.";
       };
       capabilities = mkOption {
         type = types.listOf types.str;
         default = [];
         example = ["cap_net_raw+ep" "cap_net_bind_service+ep"];
-        description = "付与する Linux Capabilities (Ambient Capabilities)";
+        description = "Linux capabilities (ambient capabilities) to grant.";
       };
     };
   };
@@ -74,7 +74,7 @@ in {
         };
       }
     '';
-    description = "/run/wrappers/bin に配置する Setuid / Capability ラッパーの定義";
+    description = "Definitions of setuid and capability wrappers placed in /run/wrappers/bin";
   };
 
   config = mkIf (cfg != {}) {

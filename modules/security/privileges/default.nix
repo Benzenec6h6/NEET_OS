@@ -14,18 +14,18 @@ in {
     backend = lib.mkOption {
       type = lib.types.enum ["sudo-rs" "doas"];
       default = "sudo-rs";
-      description = "特権昇格に使用するバックエンドの実装";
+      description = "Privilege escalation backend implementation to use.";
     };
 
     wheelNeedsPassword = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "wheel グループにパスワードを要求するか";
+      description = "Whether to require a password for the wheel group.";
     };
 
     command = lib.mkOption {
       type = lib.types.str;
-      description = "他のモジュールが使用すべき特権ラッパーへの絶対パス";
+      description = "Absolute path to the privilege escalation wrapper that other modules should use.";
     };
 
     rules = lib.mkOption {
@@ -35,37 +35,37 @@ in {
             users = lib.mkOption {
               type = listOf (either str int);
               default = [];
-              description = "ルールを適用するユーザー名または UID の一覧";
+              description = "List of usernames or UIDs to which the rule applies.";
             };
             groups = lib.mkOption {
               type = listOf (either str int);
               default = [];
-              description = "ルールを適用するグループ名または GID の一覧";
+              description = "List of group names or GIDs to which the rule applies.";
             };
             command = lib.mkOption {
               type = str;
               default = "ALL";
-              description = "実行を許可するコマンドの絶対パス（または \"ALL\"）";
+              description = "Absolute path of the allowed command (or \"ALL\").";
             };
             args = lib.mkOption {
               type = str;
               default = "";
-              description = "コマンドに許可する引数指定（空文字の場合は制限なし／バックエンドの仕様に従う）";
+              description = "Allowed arguments for the command (empty string means unrestricted, following the backend's behavior).";
             };
             runAs = lib.mkOption {
               type = str;
               default = "ALL";
-              description = "実行先ユーザー（または \"ALL\"）";
+              description = "Target user to run as (or \"ALL\").";
             };
             requirePassword = lib.mkOption {
               type = bool;
               default = true;
-              description = "実行時にパスワード認証を要求するかどうか";
+              description = "Whether to require password authentication when executing the command.";
             };
           };
         });
       default = [];
-      description = "システム全体で共有される特権昇格ルール";
+      description = "System-wide shared privilege escalation rules.";
     };
   };
 

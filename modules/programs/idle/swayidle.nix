@@ -15,7 +15,7 @@ in {
       package = mkOption {
         type = types.package;
         default = pkgs.swayidle;
-        description = "使用する swayidle パッケージ";
+        description = "swayidle package to use";
       };
     };
 
@@ -41,7 +41,7 @@ in {
               "before-sleep"
               "swaylock -f"
             ];
-            description = "swayidle に渡すユーザー固有のコマンドライン引数リスト";
+            description = "User-specific list of command-line arguments passed to swayidle";
           };
         };
 

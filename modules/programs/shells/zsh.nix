@@ -31,7 +31,7 @@ in {
       interactiveShellInit = mkOption {
         type = types.lines;
         default = "";
-        description = "全ユーザー共通で /etc/zshrc の末尾に追加する初期化コード";
+        description = "Initialization code appended to /etc/zshrc for all users";
       };
     };
 
@@ -55,13 +55,13 @@ in {
               ll = "ls -la";
               gst = "git status";
             };
-            description = "ユーザー '${name}' 専用の Zsh エイリアス";
+            description = "Zsh aliases specific to user '${name}'";
           };
 
           zshrcExtra = mkOption {
             type = types.lines;
             default = "";
-            description = "ユーザー '${name}' の ~/.zshrc の末尾に追加するスクリプト";
+            description = "Script appended to ~/.zshrc for user '${name}'";
           };
         };
 

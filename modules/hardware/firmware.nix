@@ -11,7 +11,7 @@ in {
       type = lib.types.bool;
       default = true; # デスクトップOSなのでデフォルトで有効化
       description = ''
-        デスクトップ/ノートPCに必要な主要ファームウェアを一括で有効化します。
+        Enables all essential firmware for desktop and laptop computers at once.
         (linux-firmware, sof-firmware, alsa-firmware, wireless-regdb)
       '';
     };
@@ -20,7 +20,7 @@ in {
       type = lib.types.bool;
       default = false;
       description = ''
-        再配布制限のあるプロプライエタリなファームウェア (Broadcom Wi-Fi等) も含めて有効化します。
+        This enables all firmware, including proprietary firmware subject to redistribution restrictions (such as Broadcom Wi-Fi).
       '';
     };
 
@@ -28,7 +28,7 @@ in {
       type = lib.types.listOf lib.types.package;
       default = [];
       description = ''
-        カーネルが要求した際に自動ロードされるファームウェアパッケージのリスト。
+        A list of firmware packages that are automatically loaded when requested by the kernel.
       '';
       apply = list:
         pkgs.buildEnv {

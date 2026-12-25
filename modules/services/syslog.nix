@@ -11,17 +11,17 @@ in {
     enable = mkOption {
       type = types.bool;
       default = true;
-      description = "s6-socklog による syslog 受信 + s6-log による保存";
+      description = "Syslog ingestion via s6-socklog and storage via s6-log";
     };
     user = mkOption {
       type = types.str;
       default = "syslog";
-      description = "s6-socklog が権限を落とす先のユーザー";
+      description = "User to drop privileges to for s6-socklog";
     };
     lameDuckTimeout = mkOption {
       type = types.int;
       default = 3000;
-      description = "SIGTERM 後の flush 猶予 (ms)。0 は無期限待ちで、停止が終わらなくなる恐れがある。";
+      description = "Flush grace period after SIGTERM (ms); 0 waits indefinitely and may hang shutdown";
     };
   };
 

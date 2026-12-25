@@ -10,13 +10,13 @@
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "initrd 内で btrfs を有効にするかどうか";
+        description = "Whether to enable btrfs inside initrd";
       };
 
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [];
-        description = "initrd 内に含める btrfs 関連パッケージ";
+        description = "btrfs-related packages to include in initrd";
       };
     };
 
@@ -25,13 +25,13 @@
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "システムで btrfs を有効にするかどうか";
+        description = "Whether to enable btrfs on the system";
       };
 
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [];
-        description = "システムに含める btrfs 関連パッケージ";
+        description = "btrfs-related packages to include on the system";
       };
     };
   };

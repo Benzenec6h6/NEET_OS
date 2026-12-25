@@ -10,13 +10,13 @@
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "initrd 内で ISO 9660 を有効にするかどうか";
+        description = "Whether to enable ISO 9660 inside initrd";
       };
 
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [];
-        description = "initrd 内に含める ISO 関連パッケージ";
+        description = "ISO-related packages to include in initrd";
       };
     };
 
@@ -25,13 +25,13 @@
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "システムで ISO 9660 を有効にするかどうか";
+        description = "Whether to enable ISO 9660 on the system";
       };
 
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [];
-        description = "システムに含める ISO 関連パッケージ";
+        description = "ISO-related packages to include on the system";
       };
     };
   };

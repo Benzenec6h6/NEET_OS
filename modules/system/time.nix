@@ -11,7 +11,7 @@ in {
       type = lib.types.str;
       default = "UTC";
       example = "Asia/Tokyo";
-      description = "システム全体のタイムゾーン。";
+      description = "System-wide time zone";
     };
   };
 

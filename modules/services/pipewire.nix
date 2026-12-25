@@ -15,32 +15,32 @@ in {
     audio.enable = mkOption {
       type = types.bool;
       default = true;
-      description = "PipeWire を主オーディオサーバーとして使用するか";
+      description = "Whether to use PipeWire as the primary audio server.";
     };
 
     alsa.enable = mkOption {
       type = types.bool;
       default = true;
-      description = "ALSA アプリケーションの音声を PipeWire にリダイレクトするか";
+      description = "Whether to route ALSA application audio through PipeWire.";
     };
 
     pulse.enable = mkOption {
       type = types.bool;
       default = true;
-      description = "PulseAudio エミュレーション (pipewire-pulse) を有効にするか";
+      description = "Whether to enable PulseAudio emulation (pipewire-pulse).";
     };
 
     package = mkOption {
       type = types.package;
       default = pkgs.pipewire;
-      description = "使用する PipeWire パッケージ";
+      description = "PipeWire package to use.";
     };
 
     fallbackStaticNodes = mkOption {
       type = types.bool;
       default = !hasUdev;
       description = ''
-        udev が存在しない環境で、ALSA デバイス (hw:0,0) を直接静的ノードとして登録するかどうか。
+        Whether to register ALSA devices (hw:0,0) directly as static nodes in environments without udev.
       '';
     };
   };
@@ -56,14 +56,14 @@ in {
         enable = mkOption {
           type = types.bool;
           default = cfg.enable && config.isSessionUser;
-          description = "ユーザー '${name}' で PipeWire s6 サービスを起動するか";
+          description = "Whether to start the PipeWire s6 service for user '${name}'.";
         };
 
         pulse = {
           enable = mkOption {
             type = types.bool;
             default = cfg.pulse.enable;
-            description = "PulseAudio 互換レイヤーを起動するか";
+            description = "Whether to enable the PulseAudio compatibility layer.";
           };
         };
       };

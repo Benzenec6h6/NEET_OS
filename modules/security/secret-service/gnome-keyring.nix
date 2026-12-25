@@ -25,7 +25,7 @@ in {
       components = mkOption {
         type = types.listOf (types.enum ["secrets" "ssh" "pkcs11"]);
         default = ["secrets"];
-        description = "有効にする gnome-keyring コンポーネント。通常は secrets だけで十分です。";
+        description = "Enable the gnome-keyring component.";
       };
     };
 
@@ -44,11 +44,11 @@ in {
           assertions = [
             {
               assertion = config.security.gnome-keyring.enable -> cfg.enable;
-              message = "ユーザー '${name}' で gnome-keyring が有効化されていますが、システム側の 'neet.security.gnome-keyring.enable' が無効です。";
+              message = "gnome-keyring is enabled for user ‘${name}’, but the system-wide setting ‘neet.security.gnome-keyring.enable’ is disabled.";
             }
             {
               assertion = !(config.security.gnome-keyring.enable && (config.security.oo7.enable or false));
-              message = "ユーザー '${name}' で oo7 と gnome-keyring が同時に有効化されています。";
+              message = "oo7 and gnome-keyring are both enabled for user ‘${name}’.";
             }
           ];
 

@@ -58,7 +58,7 @@ in {
     persistPath = lib.mkOption {
       type = lib.types.str;
       default = "/persist";
-      description = "永続化データを保存するストレージのマウント先";
+      description = "Mount point of the storage holding persisted data";
     };
 
     directories = lib.mkOption {
@@ -66,22 +66,22 @@ in {
         options = {
           path = lib.mkOption {
             type = lib.types.str;
-            description = "永続化するディレクトリパス";
+            description = "Directory path to persist";
           };
           user = lib.mkOption {
             type = lib.types.str;
             default = "root";
-            description = "所有ユーザー";
+            description = "Owning user";
           };
           group = lib.mkOption {
             type = lib.types.str;
             default = "root";
-            description = "所有グループ";
+            description = "Owning group";
           };
           mode = lib.mkOption {
             type = lib.types.str;
             default = "0755";
-            description = "パーミッション（8進数文字列 例: '0755'）";
+            description = "Permissions (octal string, e.g. '0755')";
           };
         };
       }));
@@ -95,7 +95,7 @@ in {
           mode = "0700";
         }
       ];
-      description = "永続化するディレクトリ群（bind mount され、所有権も自動設定されます）";
+      description = "Directories to persist (bind-mounted with ownership configured automatically)";
     };
 
     # ★ 2. files オプション
@@ -104,22 +104,22 @@ in {
         options = {
           path = lib.mkOption {
             type = lib.types.str;
-            description = "永続化するファイルパス";
+            description = "File path to persist";
           };
           user = lib.mkOption {
             type = lib.types.str;
             default = "root";
-            description = "所有ユーザー";
+            description = "Owning user";
           };
           group = lib.mkOption {
             type = lib.types.str;
             default = "root";
-            description = "所有グループ";
+            description = "Owning group";
           };
           mode = lib.mkOption {
             type = lib.types.str;
             default = "0644";
-            description = "パーミッション（8進数文字列 例: '0644'）";
+            description = "Permissions (octal string, e.g. '0644')";
           };
         };
       }));
@@ -127,7 +127,7 @@ in {
       example = [
         "/etc/machine-id"
       ];
-      description = "永続化する単一ファイル群（bind mount され、空ファイル準備と権限設定が行われます）";
+      description = "Single files to persist (bind-mounted with empty files and permissions prepared)";
     };
   };
 
@@ -183,47 +183,47 @@ in {
     assertions = [
       {
         assertion = builtins.elem rootFsType ["tmpfs" "btrfs"];
-        message = "Impermanence: ルート (/) は tmpfs または btrfs である必要があります。(現在: ${rootFsType})";
+        message = "Impermanence: root (/) must be tmpfs or btrfs (current: ${rootFsType}).";
       }
       {
         assertion = rootFsType != "btrfs" || (rootFs.resetOnBoot or false);
-        message = "Impermanence: ルートが btrfs の場合、boot.fileSystems.\"/\".resetOnBoot = true が必要です。";
+        message = "Impermanence: when root is btrfs, boot.fileSystems."/".resetOnBoot = true is required.";
       }
       {
         assertion = !(builtins.hasAttr cfg.persistPath resetMounts);
-        message = "Impermanence: 永続化ストレージ (${cfg.persistPath}) に resetOnBoot = true が設定されています！データが消去されてしまいます。";
+        message = "Impermanence: persistent storage (${cfg.persistPath}) has resetOnBoot = true; data would be wiped.";
       }
       {
         assertion = rootFsType != "tmpfs" || persistFs != null;
-        message = "Impermanence: ルートが tmpfs ですが、${cfg.persistPath} に実ディスクが割り当てられていません。";
+        message = "Impermanence: root is tmpfs, but no backing disk is assigned to ${cfg.persistPath}.";
       }
       {
         assertion = persistFs == null || (persistFs.neededForBoot or false);
-        message = "Impermanence: ${cfg.persistPath} には neededForBoot = true が必要です。";
+        message = "Impermanence: ${cfg.persistPath} requires neededForBoot = true.";
       }
       {
         assertion = duplicatePaths == [];
-        message = "Impermanence: directories または files に重複したパスがあります: ${toString duplicatePaths}";
+        message = "Impermanence: duplicate paths found in directories or files: ${toString duplicatePaths}";
       }
       {
         assertion = relativePaths == [];
-        message = "Impermanence: directories および files は絶対パスで指定してください: ${toString relativePaths}";
+        message = "Impermanence: directories and files must be specified as absolute paths: ${toString relativePaths}";
       }
       {
         assertion = underPersist == [];
-        message = "Impermanence: ${cfg.persistPath} 配下のパスは指定できません: ${toString underPersist}";
+        message = "Impermanence: paths under ${cfg.persistPath} cannot be specified: ${toString underPersist}";
       }
       {
         assertion = !(rootFs.resetOnBoot or false) || (fileSystems ? "/nix" || fileSystems ? "/nix/store");
-        message = "Impermanence: ルートが resetOnBoot = true ですが、/nix または /nix/store のマウント定義がありません！Nix Store が退避・消去されてしまいます。";
+        message = "Impermanence: root has resetOnBoot = true, but no /nix or /nix/store mount is defined; the Nix store would be stashed or lost.";
       }
       {
         assertion = !((fileSystems."/nix" or {}).resetOnBoot or false) && !((fileSystems."/nix/store" or {}).resetOnBoot or false);
-        message = "Impermanence: /nix または /nix/store に resetOnBoot = true が設定されています！OSが破壊されます。";
+        message = "Impermanence: /nix or /nix/store has resetOnBoot = true; this would break the OS.";
       }
       {
         assertion = lib.all (fs: !fs.resetOnBoot || fs.neededForBoot) (lib.attrValues fileSystems);
-        message = "Impermanence: resetOnBoot = true を設定したファイルシステムは、すべて neededForBoot = true である必要があります。";
+        message = "Impermanence: all filesystems with resetOnBoot = true must have neededForBoot = true.";
       }
     ];
   };

@@ -37,7 +37,7 @@ with lib; {
     assertions = [
       {
         assertion = !(config.neet.security.oo7.enable && config.neet.security.gnome-keyring.enable);
-        message = "Secret Service プロバイダとして 'oo7' と 'gnome-keyring' が同時に有効化されています。どちらか一方のみを選択してください。";
+        message = "Both 'oo7' and 'gnome-keyring' are enabled as Secret Service providers. Choose only one.";
       }
     ];
   };

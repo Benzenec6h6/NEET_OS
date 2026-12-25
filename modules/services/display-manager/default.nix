@@ -112,66 +112,66 @@ in {
         options = {
           command = mkOption {
             type = types.str;
-            description = "セッションの起動コマンドライン";
+            description = "Command line to launch the session";
           };
           displayName = mkOption {
             type = types.str;
             default = name;
-            description = "DMのセッション選択に表示される名前";
+            description = "Name shown in the display manager's session selector";
           };
           comment = mkOption {
             type = types.str;
             default = "";
-            description = ".desktop の Comment";
+            description = "Comment field for the .desktop entry";
           };
           desktopNames = mkOption {
             type = types.listOf types.str;
             default = [name];
-            description = "XDG_CURRENT_DESKTOP / DesktopNames に使う名前";
+            description = "Name used for XDG_CURRENT_DESKTOP and DesktopNames";
           };
         };
       }));
       default = {};
-      description = "システムに登録された利用可能なグラフィカルセッション一覧 (Waylandのみ。X11が必要ならXWaylandを使う)";
+      description = "Available graphical sessions registered on the system (Wayland only; use XWayland if X11 is needed)";
     };
 
     provider = mkOption {
       type = types.enum ["greetd" "lemurs"];
       default = "lemurs";
-      description = "使用するディスプレイマネージャ実装";
+      description = "Display manager implementation to use";
     };
 
     defaultSession = mkOption {
       type = types.str;
       default = "hyprland";
       example = "hyprland";
-      description = "デフォルトで選択・起動されるセッション名";
+      description = "Session name selected and launched by default";
     };
 
     tty = mkOption {
       type = types.int;
       default = defaultVtTty;
-      description = "DMが使用する仮想端末 (VT/TTY) 番号";
+      description = "Virtual terminal (VT/TTY) number used by the display manager";
     };
 
     sessionWrapper = mkOption {
       type = types.package;
       default = userSessionRunner;
-      description = "ユーザーログイン時に実行されるセッションランナー (meta.mainProgram が必要。`getExe` で参照する)";
+      description = "Session runner executed on user login (requires meta.mainProgram, referenced via getExe)";
     };
 
     sessionReady = mkOption {
       type = types.package;
       default = sessionReady;
       readOnly = true;
-      description = "WM起動後に呼び出し、graphical-session を起動するヘルパー。WM固有の環境変数名を引数に取る";
+      description = "Helper called after WM startup to launch graphical-session, taking WM-specific env var names";
     };
 
     sessionDir = mkOption {
       type = types.str;
       default = "/run/current-system/system-path/share/wayland-sessions";
       internal = true;
-      description = "Wayland セッション (.desktop) が集約されるシステムパス";
+      description = "System path aggregating Wayland session (.desktop) entries";
     };
   };
 
@@ -193,7 +193,7 @@ in {
     assertions = [
       {
         assertion = cfg.sessions ? ${cfg.defaultSession};
-        message = "displayManager: defaultSession '${cfg.defaultSession}' は有効化されたどのセッションとも一致しません。";
+        message = "displayManager: defaultSession '${cfg.defaultSession}' does not match any enabled session.";
       }
     ];
 

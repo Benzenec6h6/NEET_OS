@@ -13,7 +13,7 @@ in {
     package = mkOption {
       type = types.package;
       default = pkgs.upower;
-      description = "UPower パッケージ";
+      description = "UPower package";
     };
   };
 

@@ -55,22 +55,22 @@ in {
         options = {
           hostPort = lib.mkOption {
             type = lib.types.port;
-            description = "ホスト側で待ち受けるポート";
+            description = "Port to listen on on the host";
           };
           guestPort = lib.mkOption {
             type = lib.types.port;
             default = 22;
-            description = "ゲスト (VM) 側の転送先ポート";
+            description = "Target port on the guest (VM)";
           };
           proto = lib.mkOption {
             type = lib.types.enum ["tcp" "udp"];
             default = "tcp";
-            description = "プロトコル";
+            description = "Protocol";
           };
         };
       });
       default = [];
-      description = "ホストから VM へ転送するポートフォワードのリスト";
+      description = "List of port forwards from host to VM";
     };
 
     memorySize = lib.mkOption {
@@ -96,18 +96,18 @@ in {
     persistent = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "false: snapshot=on (使い捨て), true: 差分オーバーレイをローカルに保存して永続化";
+      description = "false: snapshot=on (ephemeral); true: save diff overlay locally for persistence";
     };
     sharedStore = lib.mkEnableOption "9p経由でホストのnix storeを共有";
     sharedConfig = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "9p経由でホストの設定ディレクトリを/etc/neet-osに共有";
+      description = "Share the host config directory at /etc/neet-os via 9p";
     };
     sharedConfigPath = lib.mkOption {
       type = lib.types.str;
       default = "";
-      description = "ホスト側の共有ディレクトリパス";
+      description = "Shared directory path on the host";
     };
   };
 

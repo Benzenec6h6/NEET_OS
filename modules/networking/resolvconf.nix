@@ -32,7 +32,7 @@ in {
     enable = mkOption {
       type = types.bool;
       default = true;
-      description = "openresolv による /etc/resolv.conf の自動調停を有効化するかどうか";
+      description = "Whether to enable automatic /etc/resolv.conf arbitration via openresolv";
     };
 
     package = mkOption {
@@ -51,13 +51,13 @@ in {
         '';
       });
       defaultText = literalExpression "pkgs.openresolv";
-      description = "使用する openresolv パッケージ";
+      description = "openresolv package to use";
     };
 
     settings = mkOption {
       type = format.type;
       default = {};
-      description = "resolvconf.conf の設定（詳細は resolvconf.conf(5) を参照）";
+      description = "resolvconf.conf settings (see resolvconf.conf(5))";
     };
   };
 

@@ -63,7 +63,7 @@ in {
           assertions = [
             {
               assertion = config.security.oo7.enable -> cfg.enable;
-              message = "ユーザー '${name}' で oo7 が有効化されていますが、システム側の 'neet.security.oo7.enable' が無効です。システム側の有効化が必要です。";
+              message = "oo7 is enabled for user ‘${name}’, but the system-wide setting ‘neet.security.oo7.enable’ is disabled. You must enable it at the system level.";
             }
           ];
 
@@ -71,7 +71,7 @@ in {
           s6.services.oo7 = mkIf config.security.oo7.enable {
             type = "longrun";
             dependencies = ["dbus"];
-            autoStart = false; # ★ バンドルから起動するため false に
+            autoStart = false; # バンドルから起動するため false に
 
             run = ''
               #!/bin/sh

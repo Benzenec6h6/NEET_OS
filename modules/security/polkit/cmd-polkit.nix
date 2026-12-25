@@ -27,14 +27,14 @@ in {
             type = types.str;
             default = "fuzzel --dmenu --password";
             example = "fuzzel --dmenu --password";
-            description = "ユーザー '${name}' がパスワードを尋ねる際に実行するコマンドライン";
+            description = "Command line executed when user '${name}' is prompted for a password";
           };
 
           extraPackages = mkOption {
             type = types.listOf types.package;
             default = [];
             example = literalExpression "[ pkgs.fuzzel ]";
-            description = "command の実行に必要なパッケージ一覧（このサービスの PATH にのみ安全に注入）";
+            description = "Packages required by command (injected safely only into this service's PATH)";
           };
         };
 

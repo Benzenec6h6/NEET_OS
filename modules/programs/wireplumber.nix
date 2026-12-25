@@ -20,7 +20,7 @@ in {
     settings = mkOption {
       type = format.type;
       default = {};
-      description = "システム共通の WirePlumber 設定 (SPA-JSON)";
+      description = "System-Wide WirePlumber Configuration (SPA-JSON)";
     };
   };
 
@@ -38,13 +38,13 @@ in {
         enable = mkOption {
           type = types.bool;
           default = cfg.enable && config.isSessionUser;
-          description = "ユーザー '${name}' で WirePlumber を起動するか";
+          description = "Start WirePlumber as user '${name}'";
         };
 
         settings = mkOption {
           type = format.type;
           default = {};
-          description = "ユーザー固有の WirePlumber 設定 (~/.config/wireplumber/wireplumber.conf.d/99-user.conf)";
+          description = "User-specific WirePlumber settings (~/.config/wireplumber/wireplumber.conf.d/99-user.conf)";
         };
       };
 
@@ -53,7 +53,7 @@ in {
           source = format.generate "99-user.conf" userCfg.settings;
         };
 
-        # ★ s6.services に定義
+        # s6.services に定義
         s6.services.wireplumber = {
           type = "longrun";
           dependencies = ["pipewire"];

@@ -32,13 +32,13 @@ in {
     flake = mkOption {
       type = types.nullOr types.str;
       default = "/etc/neet-os";
-      description = "デフォルトで使用する Flake リポジトリのパス";
+      description = "Path to the default Flake repository";
     };
 
     allowedGroup = mkOption {
       type = types.str;
       default = "wheel";
-      description = "neet-helper によるシステム切り替えを許可するグループ名";
+      description = "Group names that allow system switching via neet-helper";
     };
 
     gc = {
@@ -54,7 +54,7 @@ in {
       keepGenerations = mkOption {
         type = types.nullOr types.int;
         default = 5;
-        description = "GC 時に残す最新のシステム世代数 (null の場合は日数指定や全削除に従う)";
+        description = "The number of the latest system generation to retain during GC (if null, follow the specified number of days or delete all)";
       };
     };
   };

@@ -12,7 +12,7 @@ in {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "initrd 内で overlay ファイルシステムを有効にするかどうか";
+        description = "Whether to enable the overlay filesystem inside initrd";
       };
     };
 
@@ -22,7 +22,7 @@ in {
         type = lib.types.bool;
         # rebuild test などで手動マウントするため、標準で有効にしておくと便利です
         default = true;
-        description = "システムで overlay ファイルシステムを有効にするかどうか";
+        description = "Whether to enable the overlay filesystem on the system";
       };
     };
   };

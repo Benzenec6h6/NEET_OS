@@ -31,25 +31,25 @@ in {
       userName = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "システム共通のデフォルトコミットユーザー名";
+        description = "System-wide default commit username";
       };
 
       userEmail = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "システム共通のデフォルトコミットメールアドレス";
+        description = "System-wide default commit email address";
       };
 
       enableDynamicCompletion = mkOption {
         type = types.bool;
         default = false;
-        description = "対話的シェルで jujutsu の動的補完（ブランチやリビジョン）を有効にするか";
+        description = "Whether to enable dynamic jujutsu completions (branches and revisions) in interactive shells";
       };
 
       settings = mkOption {
         type = tomlFormat.type;
         default = {};
-        description = "システム共通の jj 設定 (/etc/jj/config.toml)";
+        description = "System-wide jj configuration (/etc/jj/config.toml)";
       };
     };
 
@@ -76,25 +76,25 @@ in {
           enable = mkOption {
             type = types.bool;
             default = cfg.enable && config.isSessionUser;
-            description = "ユーザー '${name}' で jujutsu 設定を有効にするか";
+            description = "Whether to enable jujutsu configuration for user '${name}'";
           };
 
           userName = mkOption {
             type = types.nullOr types.str;
             default = null;
-            description = "ユーザー '${name}' のコミット用名前";
+            description = "Commit author name for user '${name}'";
           };
 
           userEmail = mkOption {
             type = types.nullOr types.str;
             default = null;
-            description = "ユーザー '${name}' のコミット用メールアドレス";
+            description = "Commit author email for user '${name}'";
           };
 
           settings = mkOption {
             type = tomlFormat.type;
             default = {};
-            description = "ユーザー固有の jj 設定 (~/.config/jj/config.toml)";
+            description = "User-specific jj configuration (~/.config/jj/config.toml)";
           };
         };
 

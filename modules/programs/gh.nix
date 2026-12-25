@@ -55,7 +55,7 @@ in {
       settings = mkOption {
         type = settingsType;
         default = {};
-        description = "システム共通の gh デフォルト設定 (/etc/xdg/gh/config.yml)";
+        description = "System-wide default gh configuration (/etc/xdg/gh/config.yml)";
         example = literalExpression ''
           {
             git_protocol = "ssh";
@@ -81,14 +81,14 @@ in {
             "https://github.com"
             "https://gist.github.com"
           ];
-          description = "gh git credential helper を有効にするホスト一覧";
+          description = "Hosts for which to enable the gh git credential helper";
         };
       };
 
       extensions = mkOption {
         type = types.listOf types.package;
         default = [];
-        description = "システム全体に導入する gh 拡張機能一覧";
+        description = "gh extensions to install system-wide";
       };
     };
 
@@ -105,13 +105,13 @@ in {
           enable = mkOption {
             type = types.bool;
             default = cfg.enable && config.isSessionUser;
-            description = "ユーザー '${name}' で gh を有効にするか";
+            description = "Whether to enable gh for user '${name}'";
           };
 
           settings = mkOption {
             type = settingsType;
             default = {};
-            description = "ユーザー固有の gh 設定 (~/.config/gh/config.yml)";
+            description = "User-specific gh configuration (~/.config/gh/config.yml)";
           };
         };
 

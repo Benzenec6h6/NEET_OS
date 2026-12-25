@@ -33,27 +33,27 @@ with lib; let
       enable = mkOption {
         type = types.bool;
         default = true;
-        description = "このテーブルを適用対象に含めるかどうか";
+        description = "Whether to include this table in the applied set";
       };
       name = mkOption {
         type = types.str;
         default = name;
-        description = "テーブル名";
+        description = "Table name";
       };
       family = mkOption {
         type = types.enum ["ip" "ip6" "inet" "arp" "bridge" "netdev"];
         default = "inet";
-        description = "アドレスファミリ";
+        description = "Address family";
       };
       contentFile = mkOption {
         type = types.nullOr types.path;
         default = null;
-        description = "ルールが書かれた .nft ファイルのパス";
+        description = "Path to a .nft file containing rules";
       };
       content = mkOption {
         type = types.lines;
         default = "";
-        description = "ルール本文（文字列で直接書く場合）";
+        description = "Rule body (when written directly as a string)";
       };
     };
   };
@@ -134,7 +134,7 @@ in {
           };
         }
       '';
-      description = "NEET_OSが管理するテーブルの集合";
+      description = "Set of tables managed by NEET_OS";
     };
   };
 

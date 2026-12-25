@@ -37,7 +37,7 @@ in {
     package = mkOption {
       type = types.package;
       default = pkgs.docker;
-      description = "使用する Docker パッケージ (dockerd, docker CLI 含む)";
+      description = "Docker package to use (including dockerd and Docker CLI)";
     };
 
     extraDaemonConfig = mkOption {
@@ -47,7 +47,7 @@ in {
         "bip" = "172.20.0.1/16";
         "insecure-registries" = ["myregistry.local:5000"];
       };
-      description = "/etc/docker/daemon.json にマージする追加の設定";
+      description = "Extra settings merged into /etc/docker/daemon.json";
     };
   };
 

@@ -14,7 +14,7 @@ with lib; let
         type = types.listOf types.str;
         default = [];
         example = ["hyprland" "gtk"];
-        description = "デフォルトで使用するポータルバックエンドの優先順位リスト";
+        description = "Priority list for default portal backends";
       };
 
       extraRules = mkOption {
@@ -23,7 +23,7 @@ with lib; let
         example = {
           "org.freedesktop.impl.portal.ScreenCast" = ["hyprland"];
         };
-        description = "特定の D-Bus インターフェースに対する個別バックエンド優先順位";
+        description = "Individual Backend Priorities for Specific D-Bus Interfaces";
       };
     };
   };
@@ -47,7 +47,7 @@ in {
       description = "List of XDG desktop portal packages to install.";
     };
 
-    # ★ 任意のデスクトップ環境から自己申告できる設定マップ
+    # 任意のデスクトップ環境から自己申告できる設定マップ
     config = mkOption {
       type = types.attrsOf (types.submodule portalConfigOpts);
       default = {};
@@ -58,8 +58,8 @@ in {
         }
       '';
       description = ''
-        デスクトップ環境ごとの portals.conf 設定マップ。
-        キー名がそのまま `<name>-portals.conf` のファイル名になります。
+        A configuration map for `portals.conf` by desktop environment.
+        The file name is simply the key name followed by `-portals.conf`.
       '';
     };
   };
@@ -75,7 +75,7 @@ in {
       "/share/dbus-1"
     ];
 
-    # ★ cfg.config に宣言された設定から自動で /etc/xdg/xdg-desktop-portal/<desktop>-portals.conf を生成
+    # cfg.config に宣言された設定から自動で /etc/xdg/xdg-desktop-portal/<desktop>-portals.conf を生成
     environment.etc =
       mapAttrs' (
         desktop: conf: let

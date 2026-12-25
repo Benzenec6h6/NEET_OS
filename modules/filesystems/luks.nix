@@ -40,32 +40,32 @@ with lib; let
       name = mkOption {
         type = types.str;
         default = name;
-        description = "マッパー名 (/dev/mapper/<name>)";
+        description = "Mapper name (/dev/mapper/<name>)";
       };
       device = mkOption {
         type = types.str;
         example = "/dev/disk/by-partuuid/xxxx";
-        description = "暗号化された実デバイスのパス (/dev/disk/by-* 等)";
+        description = "Path to the underlying encrypted device (e.g. /dev/disk/by-*)";
       };
       keyFile = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "キーファイルのパス（null の場合は TTY からパスフレーズ入力）";
+        description = "Path to the keyfile (null to prompt for passphrase on TTY)";
       };
       allowDiscards = mkOption {
         type = types.bool;
         default = true;
-        description = "SSD の TRIM (discard) を有効化するか";
+        description = "Whether to enable SSD TRIM (discard)";
       };
       extraOpenArgs = mkOption {
         type = types.listOf types.str;
         default = [];
-        description = "cryptsetup open に渡す追加引数";
+        description = "Extra arguments passed to cryptsetup open";
       };
       keySecret = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "解錠に使用する neet.secrets の名前（例: 'luks-root-key'）";
+        description = "Name of the neet.secrets entry used for unlocking (e.g. 'luks-root-key')";
       };
     };
   };
@@ -164,7 +164,7 @@ in {
     devices = mkOption {
       type = types.attrsOf (types.submodule deviceOpts);
       default = {};
-      description = "Stage 1 で解除する LUKS デバイス一覧";
+      description = "LUKS devices to unlock in Stage 1";
     };
   };
 
@@ -172,13 +172,13 @@ in {
     enable = mkOption {
       type = types.bool;
       default = false;
-      description = "initrd 内で LUKS を有効にするかどうか";
+      description = "Whether to enable LUKS inside initrd";
     };
 
     packages = mkOption {
       type = with types; listOf package;
       default = [];
-      description = "initrd 内に含める LUKS 関連パッケージ (cryptsetup 等)";
+      description = "LUKS-related packages to include in initrd (e.g. cryptsetup)";
     };
   };
 
@@ -187,13 +187,13 @@ in {
     enable = mkOption {
       type = types.bool;
       default = false;
-      description = "システムで LUKS を有効にするかどうか";
+      description = "Whether to enable LUKS on the system";
     };
 
     packages = mkOption {
       type = with types; listOf package;
       default = [];
-      description = "システムに含める LUKS 関連パッケージ";
+      description = "LUKS-related packages to include on the system";
     };
   };
 

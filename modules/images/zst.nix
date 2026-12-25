@@ -165,12 +165,12 @@ in {
     disk = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "イメージ作成対象とする disks.devices のディスク名（null の場合は未指定）";
+      description = "Disk name in disks.devices to build an image for (null if unspecified)";
     };
     diskSize = lib.mkOption {
       type = lib.types.int;
       default = 4096;
-      description = "生成する通常ディスクイメージのサイズ（MiB 単位。Live インストーラ時は自動計算）";
+      description = "Size of the generated regular disk image in MiB (auto-calculated for live installers)";
     };
   };
 
@@ -179,7 +179,7 @@ in {
       {
         # Live 時は disks.devices が空でも OK
         assertion = isInstaller || config.disks.devices != {};
-        message = "images.zst: ディスクイメージを作るには disks.devices を定義してください。";
+        message = "images.zst: disks.devices must be defined to build a disk image.";
       }
     ];
 

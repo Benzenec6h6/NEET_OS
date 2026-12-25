@@ -12,7 +12,7 @@ in {
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.sudo-rs;
-      description = "使用する sudo-rs パッケージ";
+      description = "sudo-rs package to use";
     };
   };
 

@@ -15,7 +15,7 @@ with lib; let
       then userDef.home
       else "/home/${name}";
   in {
-    options.services = s6lib.mkUserServicesOption name userHome "ユーザー '${name}' 専用の s6-rc サービス定義";
+    options.services = s6lib.mkUserServicesOption name userHome "s6-rc service definition for user '${name}'";
 
     # graphical-session は所属 0 でも常に空バンドルとして存在させる
     config.services.graphical-session = {
@@ -56,7 +56,7 @@ in {
   options.system.s6-rc.users = mkOption {
     type = types.attrsOf (types.submodule userServicesOpts);
     default = {};
-    description = "宣言されたユーザー単位の s6-rc サービス定義群";
+    description = "Declared user-specific s6-rc service definitions";
   };
 
   config = mkIf (activeUserServices != {}) {

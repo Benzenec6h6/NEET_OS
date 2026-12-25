@@ -9,22 +9,22 @@
     options = {
       path = mkOption {
         type = types.str;
-        description = "作成するディレクトリの絶対パス";
+        description = "Absolute path of the directory to create";
       };
       mode = mkOption {
         type = types.str;
         default = "0755";
-        description = "パーミッション（8進数文字列 例: '0755'）";
+        description = "Permissions (octal string, e.g. '0755')";
       };
       user = mkOption {
         type = types.str;
         default = "root";
-        description = "所有ユーザー名";
+        description = "Owner username";
       };
       group = mkOption {
         type = types.str;
         default = "root";
-        description = "所有グループ名";
+        description = "Owner group name";
       };
     };
   };
@@ -33,22 +33,22 @@
     options = {
       path = mkOption {
         type = types.str;
-        description = "作成・永続化するファイルの絶対パス";
+        description = "Absolute path of the file to create and persist";
       };
       mode = mkOption {
         type = types.str;
         default = "0644";
-        description = "パーミッション（8進数文字列 例: '0644'）";
+        description = "Permissions (octal string, e.g. '0644')";
       };
       user = mkOption {
         type = types.str;
         default = "root";
-        description = "所有ユーザー名";
+        description = "Owner username";
       };
       group = mkOption {
         type = types.str;
         default = "root";
-        description = "所有グループ名";
+        description = "Owner group name";
       };
     };
   };
@@ -57,13 +57,13 @@ in {
     system.stateDirectories = mkOption {
       type = types.listOf dirOpts;
       default = [];
-      description = "neet-activate によって起動時/切り替え時に作成・権限設定されるディレクトリ群";
+      description = "Directories created and permissioned by neet-activate on boot and switch";
     };
 
     system.stateFiles = mkOption {
       type = types.listOf fileOpts;
       default = [];
-      description = "neet-activate によって起動時/切り替え時に作成・権限設定されるファイル群";
+      description = "Files created and permissioned by neet-activate on boot and switch";
     };
   };
 

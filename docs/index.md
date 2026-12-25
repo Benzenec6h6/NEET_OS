@@ -1,22 +1,22 @@
 # NEET_OS
 
-NEET_OS は、s6-rc と Rust 製ツール群（`inieet`）で構築された最小構成の Nix ベース OS です。
+NEET_OS is a minimal Nix-based operating system built with s6-rc and a set of Rust tools (`inieet`).
 
-外部モジュールを寄せ集めて繋ぎ合わせるのではなく、日常運用からレスキューまで1つの設計で揃えることを目指しています。ちなみに `inieet` は、当初 stage1 用の Rust 製 `init` を書くつもりで名付けた `init` + `neet` の造語ですが、結局 Rust 製 `init` は不要になり、今やその名残はありません。
+Rather than gluing together external modules, it aims to cover everything from daily operation to rescue with a single coherent design. The name `inieet` is a blend of `init` and `neet`: I originally planned to write a Rust `init` for stage 1. That turned out to be unnecessary, and the name is all that is left of the idea.
 
-## 主な構成要素
+## Components
 
-- **ディスク構築・マウント** (`modules/disks`, `neet-disk`, `neet-mount`)
-  パーティション宣言から `disk-plan.json`・`boot.fileSystems`・LUKS 設定を導出し、フォーマット・イメージ生成・非破壊マウントまで扱えます。
+- **Disk provisioning and mounting** (`modules/disks`, `neet-disk`, `neet-mount`)
+  Derives `disk-plan.json`, `boot.fileSystems` and LUKS settings from the partition declarations, and handles formatting, image generation and non-destructive mounting.
 - **Impermanence** (`modules/filesystems/impermanence.nix`, `neet-mount`)
-  起動時に btrfs subvolume を退避・再作成する `resetOnBoot` を内蔵しています。
-- **セキュアブート・UKI・TPM2・Secret 管理** (`neet-uki`, `esp-sync`, `neet-secret`)
-  EFI 署名、PCR 11 予測署名、age ベースのシークレット復号を統合しています。
-- **システム・ユーザーサービス管理** (`s6-rc`, `neet-activate`)
-  システム領域とユーザー領域の s6-rc サービス・`/etc`・state ディレクトリ・wrapper を一括で同期します。
+  Built-in `resetOnBoot`, which moves btrfs subvolumes aside and recreates them at boot.
+- **Secure Boot, UKI, TPM2 and secrets** (`neet-uki`, `esp-sync`, `neet-secret`)
+  Integrates EFI signing, PCR 11 signature prediction and age-based secret decryption.
+- **System and user services** (`s6-rc`, `neet-activate`)
+  Synchronizes system and user s6-rc services, `/etc`, state directories and wrappers in one step.
 
-## ドキュメント
+## Documentation
 
-- [コマンド一覧](commands.html) — 日常運用・ディスク操作・シークレット管理・保守用 CLI
-- [オプション一覧](options.html) — `modules/` 配下のモジュールオプションリファレンス
-- [検索](search.html) — ドキュメントとオプションの横断検索
+- [Commands](commands.html): CLI tools for daily operation, disks, secrets and maintenance
+- [Options](options.html): reference for the module options under `modules/`
+- [Search](search.html): search across the documentation and options

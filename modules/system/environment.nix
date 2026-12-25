@@ -12,25 +12,25 @@ in {
     environment.systemPackages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default = [];
-      description = "システム全体にインストールされるパッケージのリスト";
+      description = "Packages installed system-wide";
     };
 
     environment.pathsToLink = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
-      description = "system-path にシンボリックリンクするディレクトリ群";
+      description = "Directories symlinked into system-path";
     };
 
     environment.execline = lib.mkOption {
       type = lib.types.package;
       default = pkgs.execline;
-      description = "PID 1 init が依存する execline パッケージ";
+      description = "execline package depended on by PID 1 init";
     };
 
     system.path = lib.mkOption {
       internal = true;
       type = lib.types.path;
-      description = "システム共通の合成環境 (/run/current-system/sw 相当)";
+      description = "System-wide merged environment (equivalent to /run/current-system/sw)";
     };
   };
 

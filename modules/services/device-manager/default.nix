@@ -14,14 +14,14 @@ in {
   options.services.deviceManager = lib.mkOption {
     type = lib.types.enum ["mdevd" "gardendevd" "none"];
     default = "mdevd";
-    description = "Stage 2 で使用するデバイスイベントマネージャ。";
+    description = "Device event manager to use in Stage 2";
   };
 
   options.services.deviceManagerEnable = lib.mkOption {
     type = lib.types.bool;
     readOnly = true;
     default = cfg != "none";
-    description = "deviceManager が \"none\" 以外で有効かどうか（読み取り専用）";
+    description = "Whether a device manager other than "none" is active (read-only)";
   };
 
   # ★ 追加: 全 Wayland WM や X11 から共通で使える udev API スタブ
@@ -34,7 +34,7 @@ in {
       else if cfg == "mdevd"
       then pkgs.libudev-zero
       else null;
-    description = "非 systemd 環境用 libudev 互換スタブパッケージ";
+    description = "libudev compatibility stub package for non-systemd environments";
   };
 
   # ★ 追加: スタブ版 libudev を注入済みの共通 libinput
@@ -49,7 +49,7 @@ in {
           wacomSupport = false;
         }
       else pkgs.libinput;
-    description = "デバイスマネージャに適合させた libinput";
+    description = "libinput adapted for the device manager";
   };
 
   config = {

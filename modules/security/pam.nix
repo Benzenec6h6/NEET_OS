@@ -18,29 +18,29 @@ with lib; let
       extraAuth = mkOption {
         type = types.lines;
         default = "";
-        description = "auth スタックに追加するルール";
+        description = "Rules to append to the auth stack";
       };
       extraAccount = mkOption {
         type = types.lines;
         default = "";
-        description = "account スタックに追加するルール";
+        description = "Rules to append to the account stack";
       };
       extraPassword = mkOption {
         type = types.lines;
         default = "";
-        description = "password スタックに追加するルール";
+        description = "Rules to append to the password stack";
       };
       extraSession = mkOption {
         type = types.lines;
         default = "";
-        description = "session スタックに追加するルール";
+        description = "Rules to append to the session stack";
       };
 
       # 完全に全体を上書きしたい場合のみ使用
       text = mkOption {
         type = types.nullOr types.lines;
         default = null;
-        description = "設定ファイル全体を上書きする場合の内容";
+        description = "Contents when overriding the entire configuration file";
       };
     };
   };
@@ -68,13 +68,13 @@ in {
     enable = mkOption {
       type = types.bool;
       default = true;
-      description = "/etc/pam.d 設定ファイルの生成を有効化するかどうか";
+      description = "Whether to enable generating /etc/pam.d configuration files";
     };
 
     services = mkOption {
       type = types.attrsOf (types.submodule serviceModule);
       default = {};
-      description = "/etc/pam.d/<name> に配置するサービス定義";
+      description = "Service definitions placed in /etc/pam.d/<name>";
     };
   };
 

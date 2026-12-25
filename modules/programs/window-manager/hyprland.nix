@@ -68,7 +68,7 @@ in {
       package = mkOption {
         type = types.package;
         default = hyprlandPackage;
-        description = "使用する Hyprland パッケージ";
+        description = "Hyprland package to use";
       };
     };
 
@@ -93,13 +93,13 @@ in {
           configFile = mkOption {
             type = types.nullOr types.path;
             default = null;
-            description = "ユーザー固有の hyprland.lua ファイルパス";
+            description = "User-specific hyprland.lua file path";
           };
 
           extraConfig = mkOption {
             type = types.lines;
             default = "";
-            description = "インラインで書くユーザー固有の Lua 設定";
+            description = "Inline user-specific Lua configuration";
           };
         };
 
@@ -107,7 +107,7 @@ in {
           assertions = [
             {
               assertion = !(hasConfigFile && hasExtraConfig);
-              message = "neet.users.${name}.programs.hyprland: `configFile` と `extraConfig` を両方指定することはできません。";
+              message = "neet.users.${name}.programs.hyprland: cannot set both `configFile` and `extraConfig`.";
             }
           ];
 

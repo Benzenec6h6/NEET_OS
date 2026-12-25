@@ -19,13 +19,13 @@ in {
     hostName = mkOption {
       type = types.str;
       default = "neet";
-      description = "システムのホスト名";
+      description = "System hostname";
     };
 
     upInterfaces = mkOption {
       type = types.listOf types.str;
       default = ["lo"];
-      description = "起動時に自動的に UP にするネットワークインターフェース名のリスト";
+      description = "List of network interface names to bring up automatically on boot";
       example = ["lo" "eth0"];
     };
   };

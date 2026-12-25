@@ -10,13 +10,13 @@ in {
     packages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default = [];
-      description = "udev rules や hwdb を含むパッケージ群";
+      description = "Packages containing udev rules or hwdb entries";
     };
 
     extraRules = lib.mkOption {
       type = lib.types.lines;
       default = "";
-      description = "追加の udev rules";
+      description = "Additional udev rules";
     };
   };
 
@@ -33,25 +33,25 @@ in {
           uaccessSupport = false;
         }
       '';
-      description = "gardendevd パッケージ";
+      description = "gardendevd package";
     };
 
     debug = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "デバッグログの有効化";
+      description = "Enable debug logging";
     };
 
     extraArgs = lib.mkOption {
       type = with lib.types; listOf str;
       default = [];
-      description = "gardendevd デーモン起動時に追加で渡すコマンドライン引数一覧";
+      description = "Extra command-line arguments passed when starting the gardendevd daemon";
     };
 
     path = lib.mkOption {
       type = with lib.types; listOf path;
       default = [];
-      description = "gardendevd の実行時 PATH に追加するパッケージ一覧（udev ルールからのコマンド呼び出し用）";
+      description = "Packages added to gardendevd's runtime PATH (for commands invoked by udev rules)";
     };
   };
 

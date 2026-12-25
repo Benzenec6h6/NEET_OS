@@ -229,55 +229,55 @@ in {
     assertions = [
       {
         assertion = cfg.package != null;
-        message = "disks: disks.package に neet-disk を含むパッケージを指定してください。";
+        message = "disks: Set disks.package to a package containing neet-disk.";
       }
       {
         assertion = lib.filter isBad allPartitions == [];
-        message = "disks: size は 512M / 4G / 100% の形式で指定してください: ${toString (map (x: "${x.dname}/${x.p.name}=${x.p.size}") (lib.filter isBad allPartitions))}";
+        message = "disks: size must be in the format 512M / 4G / 100%: ${toString (map (x: "${x.dname}/${x.p.name}=${x.p.size}") (lib.filter isBad allPartitions))}";
       }
       {
         assertion = restNotLast == [];
-        message = "disks: size = \"100%\" は各ディスクの最後のパーティションにのみ使えます。";
+        message = "disks: size = \"100%\" can only be used on the last partition of each disk.";
       }
       {
         assertion = dupPartNames == [];
-        message = "disks: パーティション名が重複しています: ${toString dupPartNames}";
+        message = "disks: Duplicate partition names: ${toString dupPartNames}";
       }
       {
         assertion = lib.filter (m: !(lib.hasPrefix "/" m)) allMountPoints == [];
-        message = "disks: mountPoint は絶対パスで指定してください。";
+        message = "disks: mountPoint must be an absolute path.";
       }
       {
         assertion = lib.filter (m: lib.count (x: x == m) allMountPoints > 1) (lib.unique allMountPoints) == [];
-        message = "disks: mountPoint が重複しています: ${toString (lib.filter (m: lib.count (x: x == m) allMountPoints > 1) (lib.unique allMountPoints))}";
+        message = "disks: Duplicate mountPoints: ${toString (lib.filter (m: lib.count (x: x == m) allMountPoints > 1) (lib.unique allMountPoints))}";
       }
       {
         assertion = badSubvolNames == [];
-        message = "disks: subvolume 名は空にできず、'/' も含められません: ${toString badSubvolNames}";
+        message = "disks: subvolume names cannot be empty or contain '/': ${toString badSubvolNames}";
       }
       {
         assertion = subvolOnNonBtrfs == [];
-        message = "disks: subvolumes は btrfs でのみ使えます。";
+        message = "disks: subvolumes can only be used with btrfs.";
       }
       {
         assertion = mixedMount == [];
-        message = "disks: btrfs で subvolumes を使う場合、content.mountPoint は null にして subvolume 側で指定してください。";
+        message = "disks: When using subvolumes on btrfs, set content.mountPoint to null and specify mountPoint on each subvolume instead.";
       }
       {
         assertion = swapMounted == [];
-        message = "disks: swap に mountPoint は指定できません。";
+        message = "disks: mountPoint cannot be set on swap.";
       }
       {
         assertion = luksMounted == [];
-        message = "disks: LUKS 自体に mountPoint は指定できません。inner content 側で指定してください。";
+        message = "disks: mountPoint cannot be set on LUKS itself; set it on the inner content instead.";
       }
       {
         assertion = resetWithoutMount == [];
-        message = "disks: resetOnBoot = true の subvolume には mountPoint が必要です: ${toString resetWithoutMount}";
+        message = "disks: Subvolumes with resetOnBoot = true require a mountPoint: ${toString resetWithoutMount}";
       }
       {
         assertion = unstableDevices == [];
-        message = "disks: device は /dev/disk/by-id などの安定した名前で指定してください（/dev/sdX は不可）。VM 等は device = null にして --device を使います: ${toString unstableDevices}";
+        message = "disks: device must use a stable path such as /dev/disk/by-id (/dev/sdX is not allowed). For VMs, etc., set device = null and pass --device: ${toString unstableDevices}";
       }
     ];
 

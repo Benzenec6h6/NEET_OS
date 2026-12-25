@@ -113,7 +113,7 @@ in {
     system.build = lib.mkOption {
       type = lib.types.lazyAttrsOf lib.types.raw;
       default = {};
-      description = "システム全体のビルド成果物を格納する属性セット";
+      description = "Attribute set holding system-wide build artifacts";
     };
   };
 

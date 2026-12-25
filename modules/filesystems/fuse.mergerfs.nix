@@ -12,12 +12,12 @@ in {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "initrd 内で mergerfs を有効にするかどうか";
+        description = "Whether to enable mergerfs within the initrd";
       };
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [pkgs.pkgsStatic.mergerfs];
-        description = "initrd 内で使用する mergerfs パッケージ一覧（既定は静的リンク版）";
+        description = "List of mergerfs packages used within initrd (the static-linked version is used by default)";
       };
     };
 
@@ -25,12 +25,12 @@ in {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "システムで mergerfs を有効にするかどうか";
+        description = "Whether to enable mergerfs on the system";
       };
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [pkgs.mergerfs];
-        description = "システムに導入する mergerfs パッケージ一覧";
+        description = "List of mergerfs packages to be installed on the system";
       };
     };
   };

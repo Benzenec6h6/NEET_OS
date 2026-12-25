@@ -17,7 +17,7 @@ with lib; let
     ]
     (builtins.readFile ./neet-secret-edit.sh);
 
-  # ★ runtimeInputs を使って堅牢なパッケージにする
+  # runtimeInputs を使って堅牢なパッケージにする
   secretEditorPkg = pkgs.writeShellApplication {
     name = "neet-secret-edit";
 
@@ -68,7 +68,7 @@ with lib; let
       * 8
       + (
         digitMap.${c}
-        or (throw "neet-secrets: 不正な8進数文字 '${c}' が mode '${toString str}' に含まれています")
+        or (throw "neet-secrets: Invalid octal character '${c}' in mode '${toString str}'")
       );
   in
     foldl' step 0 chars;
@@ -78,53 +78,53 @@ with lib; let
     options = {
       file = mkOption {
         type = types.path;
-        description = "暗号化された .age ファイルへのパス (リポジトリ内の相対パスなど)";
+        description = "Path to the encrypted .age file (e.g., relative path within the repository).";
       };
 
       inInitrd = mkOption {
         type = types.bool;
         default = false;
-        description = "Stage 1 (LUKS 解錠前) の initrd 内に含めるシークレットかどうか";
+        description = "Whether to include this secret in the Stage 1 initrd (before LUKS unlocking).";
       };
 
       path = mkOption {
         type = types.nullOr types.str;
         default = null;
         description = ''
-          平文ファイルの配置先絶対パス。
-          null の場合はデフォルトで `/run/secrets/by-name/<name>` に配置されます。
+          Absolute path where the decrypted plaintext file will be placed.
+          Defaults to `/run/secrets/by-name/<name>` if null.
         '';
       };
 
       owner = mkOption {
         type = types.str;
         default = "root";
-        description = "配置される平文ファイルの所有ユーザー名 (または UID)";
+        description = "Owner username (or UID) of the decrypted plaintext file.";
       };
 
       group = mkOption {
         type = types.str;
         default = "root";
-        description = "配置される平文ファイルの所有グループ名 (または GID)";
+        description = "Owner group name (or GID) of the decrypted plaintext file.";
       };
 
       mode = mkOption {
         type = types.either types.str types.int;
         default = "0400";
-        description = "ファイルパーミッション (例: \"0400\", \"0640\")";
+        description = "File permissions (e.g., \"0400\", \"0640\").";
       };
 
       env = {
         service = mkOption {
           type = types.nullOr types.str;
           default = null;
-          description = "s6-envdir を適用する対象の s6-rc サービス名";
+          description = "Target s6-rc service name to apply s6-envdir to.";
         };
 
         var = mkOption {
           type = types.nullOr types.str;
           default = null;
-          description = "注入する環境変数名 (例: 'DATABASE_PASSWORD')";
+          description = "Environment variable name to inject (e.g., 'DATABASE_PASSWORD').";
         };
       };
     };
@@ -176,7 +176,7 @@ in {
           };
         }
       '';
-      description = "neet-secret で管理・復号するシークレット一覧";
+      description = "Secrets to manage and decrypt with neet-secret.";
     };
 
     # シークレット管理機能全体のグローバル設定
@@ -184,41 +184,41 @@ in {
       enable = mkOption {
         type = types.bool;
         default = cfg != {};
-        description = "neet-secret によるシークレット復号機構を有効にするかどうか";
+        description = "Whether to enable secret decryption via neet-secret.";
       };
 
       tools = {
         enable = mkOption {
           type = types.bool;
           default = false;
-          description = "neet-secret-edit や neet-tpm-enroll などの管理用 CLI を環境に導入するかどうか";
+          description = "Whether to install management CLI tools such as neet-secret-edit and neet-tpm-enroll.";
         };
       };
 
       backend = mkOption {
         type = types.enum ["ssh" "tpm2"];
         default = "ssh";
-        description = "復号に使用する鍵ソース (ssh: SSHホスト鍵, tpm2: TPM 2.0 NVRAM)";
+        description = "Key source used for decryption (ssh: SSH host key, tpm2: TPM 2.0 NVRAM).";
       };
 
       # backend = "ssh" の場合に使用
       identityPath = mkOption {
         type = types.str;
         default = "/var/lib/sshd/ssh_host_ed25519_key";
-        description = "backend = 'ssh' の時に使用する SSH 秘密鍵のパス";
+        description = "Path to the SSH private key used when backend = 'ssh'.";
       };
 
       package = mkOption {
         type = types.package;
         default = config.system.build.neetSecret;
         defaultText = literalExpression "config.system.build.neetSecret";
-        description = "neet-secret バイナリを提供するパッケージ";
+        description = "Package providing the neet-secret binary.";
       };
 
       tpmPublicKey = mkOption {
         type = types.str;
         default = "/var/lib/sbctl/keys/tpm-pcr.pub.pem";
-        description = "backend = 'tpm2' の時に PolicyAuthorize 検証で使う RSA 公開鍵のパス";
+        description = "Path to the RSA public key used for PolicyAuthorize verification when backend = 'tpm2'.";
       };
 
       editor = {
@@ -230,14 +230,14 @@ in {
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..." # 開発者の SSH 鍵
             "age1ql3z7hjyfk5pw7k9..." # TPM 用の age 公開鍵
           ];
-          description = "シークレット暗号化時に合鍵として含める公開鍵リスト";
+          description = "List of recipient public keys included when encrypting secrets.";
         };
 
         # 開発者が手元で復号するために使う秘密鍵のデフォルトパス
         defaultIdentity = mkOption {
           type = types.str;
           default = "$HOME/.ssh/id_ed25519";
-          description = "手元で編集時に復号用として使うデフォルト秘密鍵パス";
+          description = "Default path to the private key used for local decryption when editing secrets.";
         };
       };
     };
@@ -249,7 +249,7 @@ in {
       assertions =
         mapAttrsToList (name: s: {
           assertion = (s.env.service != null) == (s.env.var != null);
-          message = "neet.secrets.${name}: env.service と env.var は両方指定するか、両方 null にする必要があります。";
+          message = "neet.secrets.${name}: env.service and env.var must either both be set or both be null.";
         })
         cfg;
 

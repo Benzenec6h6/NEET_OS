@@ -30,7 +30,7 @@ in {
           type = types.package;
           default = pkgs.qt6Packages.fcitx5-with-addons;
           defaultText = literalExpression "pkgs.qt6Packages.fcitx5-with-addons";
-          description = "使用する fcitx5-with-addons パッケージ";
+          description = "fcitx5-with-addons package to use";
         };
 
         addons = mkOption {
@@ -40,7 +40,7 @@ in {
             pkgs.kdePackages.fcitx5-qt
             pkgs.fcitx5-gtk
           ];
-          description = "追加する fcitx5 アドオン一覧";
+          description = "Additional fcitx5 addons to include";
         };
 
         settings = {
@@ -56,13 +56,13 @@ in {
               "Groups/0/Items/1".Name = "mozc";
               GroupOrder."0" = "Default";
             };
-            description = "システム共通の fcitx5 profile 設定 (/etc/xdg/fcitx5/profile)";
+            description = "System-wide fcitx5 profile configuration (/etc/xdg/fcitx5/profile)";
           };
 
           globalOptions = mkOption {
             type = types.attrsOf types.anything;
             default = {};
-            description = "システム共通の fcitx5 global 設定 (/etc/xdg/fcitx5/config)";
+            description = "System-wide fcitx5 global configuration (/etc/xdg/fcitx5/config)";
           };
         };
       };
@@ -81,20 +81,20 @@ in {
           enable = mkOption {
             type = types.bool;
             default = cfg.enable && config.isSessionUser;
-            description = "ユーザー '${name}' で fcitx5 を有効にするか";
+            description = "Whether to enable fcitx5 for user '${name}'";
           };
 
           settings = {
             inputMethod = mkOption {
               type = types.attrsOf types.anything;
               default = fcitx5Cfg.settings.inputMethod;
-              description = "ユーザー固有の profile 設定 (~/.config/fcitx5/profile)";
+              description = "User-specific profile configuration (~/.config/fcitx5/profile)";
             };
 
             globalOptions = mkOption {
               type = types.attrsOf types.anything;
               default = fcitx5Cfg.settings.globalOptions;
-              description = "ユーザー固有の global 設定 (~/.config/fcitx5/config)";
+              description = "User-specific global configuration (~/.config/fcitx5/config)";
             };
           };
         };

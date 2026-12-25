@@ -19,39 +19,39 @@ in {
         type = types.package;
         default = pkgs.direnv;
         defaultText = literalExpression "pkgs.direnv";
-        description = "使用する direnv パッケージ";
+        description = "direnv package to use";
       };
 
       silent = mkOption {
         type = types.bool;
         default = false;
-        description = "direnv のログ出力を抑制するかどうか";
+        description = "Whether to suppress direnv log output";
       };
 
       direnvrcExtra = mkOption {
         type = types.lines;
         default = "";
-        description = "システム全体の direnvrc に追記するスクリプト";
+        description = "Script appended to the system-wide direnvrc";
       };
 
       loadInNixShell = mkOption {
         type = types.bool;
         default = true;
-        description = "nix-shell / nix develop 内部でも direnv をロードするかどうか";
+        description = "Whether to load direnv inside nix-shell and nix develop";
       };
 
       nix-direnv = {
         enable = mkOption {
           type = types.bool;
           default = true;
-          description = "nix-direnv (use_nix / use_flake の高速化) を有効にするか";
+          description = "Whether to enable nix-direnv (accelerating use_nix and use_flake)";
         };
 
         package = mkOption {
           type = types.package;
           default = pkgs.nix-direnv;
           defaultText = literalExpression "pkgs.nix-direnv";
-          description = "使用する nix-direnv パッケージ";
+          description = "nix-direnv package to use";
         };
       };
     };
@@ -71,19 +71,19 @@ in {
           enable = mkOption {
             type = types.bool;
             default = cfg.enable && config.isSessionUser;
-            description = "ユーザー '${name}' で direnv を有効にするか";
+            description = "Whether to enable direnv for user '${name}'";
           };
 
           direnvrcExtra = mkOption {
             type = types.lines;
             default = "";
-            description = "ユーザー固有の ~/.config/direnv/direnvrc に追記するスクリプト";
+            description = "Script appended to ~/.config/direnv/direnvrc for user '${name}'";
           };
 
           settings = mkOption {
             type = tomlFormat.type;
             default = {};
-            description = "ユーザー固有の direnv 設定 (~/.config/direnv/direnv.toml)";
+            description = "User-specific direnv configuration (~/.config/direnv/direnv.toml)";
             example = literalExpression ''
               {
                 global.load_dotenv = true;

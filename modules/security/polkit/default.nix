@@ -22,7 +22,7 @@ in {
     agent = mkOption {
       type = types.nullOr (types.enum ["hyprpolkitagent" "cmd-polkit"]);
       default = null;
-      description = "セッションユーザー向けのデフォルト Polkit 認証エージェント (null の場合はデフォルトなし)";
+      description = "Default polkit authentication agent for session users (null for none)";
     };
   };
 
@@ -42,7 +42,7 @@ in {
             if cfg.enable && (config.isSessionUser or false)
             then cfg.agent
             else null;
-          description = "ユーザー '${name}' が使用する Polkit 認証エージェント (null の場合はエージェントなし)";
+          description = "Polkit authentication agent to use for user '${name}' (null for none)";
         };
       };
 

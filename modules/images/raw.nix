@@ -29,7 +29,7 @@
     then "efistub"
     else if (config.boot.loader.limine.enable or false)
     then "limine"
-    else throw "boot.loader.limine または boot.loader.efistub のいずれかを有効にしてください";
+    else throw "images.raw: Enable either boot.loader.limine or boot.loader.efistub.";
 
   espMount = lib.findFirst (mp: config.boot.fileSystems.${mp}.fsType == "vfat") "/boot" (
     builtins.attrNames config.boot.fileSystems
@@ -71,7 +71,7 @@ in {
     disk = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "イメージ化する disks.devices の名前。null なら唯一のディスク";
+      description = "Name of the disks.devices entry to image. Uses the sole disk when null.";
     };
 
     diskSize = lib.mkOption {
@@ -85,7 +85,7 @@ in {
     assertions = [
       {
         assertion = config.disks.devices != {};
-        message = "images.raw: ディスクイメージを作るには disks.devices を定義してください。";
+        message = "images.raw: Define disks.devices to build a disk image.";
       }
     ];
     system.build.diskImage = diskImage;

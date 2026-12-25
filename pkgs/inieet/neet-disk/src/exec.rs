@@ -136,7 +136,7 @@ pub fn format_disk(disk: &Disk, o: &FormatOpts) -> io::Result<()> {
                 .iter()
                 .find(|(j, _)| *j == i)
                 .map(|(_, d)| d.as_path());
-            // ★ LUKS の場合は luksFormat -> open -> 内部 mkfs を順に並べる
+            // LUKS の場合は luksFormat -> open -> 内部 mkfs を順に並べる
             if c.kind == FsKind::Luks {
                 let luks_name = c.luks_name.as_deref().unwrap_or("cryptroot");
                 let mapper_dev = format!("/dev/mapper/{luks_name}");
@@ -245,7 +245,7 @@ pub fn mount_plan(
                 .map(|r| partition_path(r, i + 1))
                 .unwrap_or_else(|| format!("PARTUUID={}", p.guid));
 
-            // ★ LUKS の場合: 必要に応じてオープンし、mapper デバイスをマウント対象にする
+            // LUKS の場合: 必要に応じてオープンし、mapper デバイスをマウント対象にする
             if c.kind == FsKind::Luks {
                 let luks_name = c.luks_name.as_deref().unwrap_or("cryptroot");
                 let mapper_path = format!("/dev/mapper/{luks_name}");

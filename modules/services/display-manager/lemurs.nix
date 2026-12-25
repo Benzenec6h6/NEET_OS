@@ -57,7 +57,7 @@ in {
     settings = mkOption {
       type = format.type;
       default = {};
-      description = "Lemurs の config.toml にマージする追加設定";
+      description = "Extra settings merged into Lemurs' config.toml";
     };
   };
 

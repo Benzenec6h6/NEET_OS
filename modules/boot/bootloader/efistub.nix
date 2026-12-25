@@ -45,19 +45,19 @@ in {
     bootDir = lib.mkOption {
       type = lib.types.str;
       default = "/boot";
-      description = "ESP のマウント先";
+      description = "Mount point of the ESP";
     };
 
     efiDisk = lib.mkOption {
       type = lib.types.str;
       default = "";
-      description = "ESP が存在するディスクデバイス名 (空の場合は自動検出)";
+      description = "Disk device name containing the ESP (empty for auto-detection)";
     };
 
     efiPartition = lib.mkOption {
       type = lib.types.int;
       default = 1;
-      description = "ESP のパーティション番号 (efiDisk を手動指定した場合のみ使用)";
+      description = "Partition number of the ESP (used only when efiDisk is set manually)";
     };
   };
 

@@ -62,7 +62,7 @@ pub struct Content {
     #[serde(default)]
     pub subvolumes: Vec<Subvolume>,
 
-    // ★ LUKS 用に追加
+    // LUKS 用に追加
     #[serde(default)]
     pub luks_name: Option<String>,
     #[serde(default)]
@@ -103,7 +103,7 @@ impl Content {
     pub fn mounts(&self) -> Vec<MountSpec> {
         match self.kind {
             FsKind::Swap => vec![],
-            // ★ 追加: LUKS の場合は内部コンテンツのマウント一覧を返す
+            // LUKS の場合は内部コンテンツのマウント一覧を返す
             FsKind::Luks => self.content.as_ref().map_or(vec![], |c| c.mounts()),
             FsKind::Btrfs if !self.subvolumes.is_empty() => self
                 .subvolumes

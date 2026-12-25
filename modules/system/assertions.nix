@@ -24,21 +24,21 @@ in {
       type = lib.types.unspecified;
       internal = true;
       readOnly = true;
-      description = "値を assertions / warnings の検査を通してから返す関数。";
+      description = "Function that returns a value after checking assertions and warnings";
     };
 
     assertions = lib.mkOption {
       type = lib.types.listOf lib.types.unspecified;
       internal = true;
       default = [];
-      description = "ビルドを止めるための検証。{ assertion, message } のリスト。";
+      description = "Checks that fail the build; list of { assertion, message }";
     };
 
     warnings = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       internal = true;
       default = [];
-      description = "ビルドは止めないが表示する警告。";
+      description = "Warnings displayed without failing the build";
     };
   };
 

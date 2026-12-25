@@ -7,7 +7,7 @@
   options.xdg.icons.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
-    description = "XDG アイコンテーマサポート（/share/icons・/share/pixmaps のリンクと hicolor-icon-theme）を有効にするかどうか";
+    description = "Whether to enable XDG icon theme support (links to /share/icons and /share/pixmaps, and hicolor-icon-theme)";
   };
 
   config = lib.mkIf config.xdg.icons.enable {

@@ -42,22 +42,22 @@ with lib; let
     mkAssertions = label: services:
       (mapAttrsToList (n: s: {
           assertion = !(s.log.enable && s.type != "longrun");
-          message = "${label} service '${n}': log.enable は longrun でのみ使えます";
+          message = "${label} service '${n}': log.enable can only be used with longrun services.";
         })
         services)
       ++ (mapAttrsToList (n: _: {
           assertion = !(services ? "${n}-log");
-          message = "${label} service '${n}-log' は '${n}' のロガー名と衝突します";
+          message = "${label} service '${n}-log' conflicts with the logger name for '${n}'.";
         })
         (filterAttrs (_: self.hasLog) services))
       ++ (mapAttrsToList (n: s: {
           assertion = s.type != "bundle" || (s.run == "" && s.up == "" && s.down == "" && s.dependencies == []);
-          message = "${label} service '${n}': bundle には run/up/down/dependencies を書けません";
+          message = "${label} service '${n}': bundle services cannot define run/up/down/dependencies.";
         })
         services)
       ++ (mapAttrsToList (n: s: {
           assertion = s.type == "bundle" || s.contents == [];
-          message = "${label} service '${n}': contents は type = \"bundle\" でのみ使えます";
+          message = "${label} service '${n}': contents can only be used with type = \"bundle\".";
         })
         services)
       ++ (let
@@ -65,7 +65,7 @@ with lib; let
       in
         map (b: {
           assertion = !(services ? ${b}) || services.${b}.type == "bundle";
-          message = "${label}: partOf のバンドル '${b}' が、バンドル以外のサービスと同名です";
+          message = "${label}: partOf bundle '${b}' has the same name as a non-bundle service.";
         })
         bundleNames);
 

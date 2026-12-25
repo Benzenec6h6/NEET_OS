@@ -17,16 +17,16 @@ with lib; let
       text = mkOption {
         type = types.nullOr types.lines;
         default = null;
-        description = "ファイル内容の文字列（指定すると source に自動で設定される）";
+        description = "File content string (automatically sets source when specified)";
       };
       source = mkOption {
         type = types.path;
-        description = "配置するソースファイルのパス（text 指定時は自動設定）";
+        description = "Source file path to deploy (automatically set when text is specified)";
       };
       target = mkOption {
         type = types.str;
         default = name;
-        description = "ユーザーホーム ($HOME) からの相対パス";
+        description = "Path relative to the user's home directory ($HOME)";
       };
     };
     config.source = mkIf (config.text != null) (pkgs.writeText "user-file-${name}" config.text);
@@ -44,13 +44,13 @@ with lib; let
         type = types.listOf types.unspecified;
         default = [];
         internal = true;
-        description = "ユーザー '${name}' 設定のアサーション一覧";
+        description = "Assertions for user '${name}' configuration";
       };
       warnings = mkOption {
         type = types.listOf types.str;
         default = [];
         internal = true;
-        description = "ユーザー '${name}' 設定の警告一覧";
+        description = "Warnings for user '${name}' configuration";
       };
       uid = mkOption {
         type = types.int;
@@ -63,22 +63,22 @@ with lib; let
       shell = mkOption {
         type = types.str;
         default = "/bin/sh";
-        description = "ユーザーのログインシェルパス";
+        description = "Path to the user's login shell";
       };
       home = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "ホームディレクトリの絶対パス（null の場合は /home/<name>）";
+        description = "Absolute path to the home directory (null for /home/<name>)";
       };
       createHome = mkOption {
         type = types.bool;
         default = true;
-        description = "ホームディレクトリを自動作成するかどうか";
+        description = "Whether to automatically create the home directory";
       };
       createRuntimeDir = mkOption {
         type = types.bool;
         default = true;
-        description = "/run/user/<uid> を作成するかどうかのフラグ（isSessionUser の既定判定に使用）";
+        description = "Flag controlling /run/user/<uid> creation (used in default isSessionUser logic)";
       };
 
       # このユーザーがログインセッション・ランタイムサービスを持つか
@@ -86,49 +86,49 @@ with lib; let
         type = types.bool;
         default = config.createRuntimeDir && (options.uid.isDefined && config.uid >= 1000);
         defaultText = literalExpression "config.createRuntimeDir && config.uid >= 1000";
-        description = "ログインしてユーザーセッション・s6サービスを実行する人間ユーザーかどうか";
+        description = "Whether this is a human user logging in to run user sessions and s6 services";
       };
 
       description = mkOption {
         type = types.str;
         default = "";
-        description = "/etc/passwd の GECOS（ユーザー説明）フィールド";
+        description = "GECOS (user description) field in /etc/passwd";
       };
       extraGroups = mkOption {
         type = types.listOf types.str;
         default = [];
-        description = "プライマリグループ以外に追加で所属させるグループ名一覧";
+        description = "Additional group names beyond the primary group";
       };
       initialHashedPassword = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "初期パスワードのハッシュ文字列（null の場合は未指定）";
+        description = "Initial password hash string (null if unset)";
       };
       hashedPasswordSecret = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "ハッシュ済みパスワードを格納したシークレット名（null の場合は未使用）";
+        description = "Secret name holding a pre-hashed password (null if unused)";
       };
 
       # ★ 汎用: ユーザー固有 s6-rc サービス定義 (s6.services に配置)
       s6.services = mkOption {
         type = types.attrsOf types.attrs;
         default = {};
-        description = "ユーザー '${name}' の s6-rc サービス定義";
+        description = "s6-rc service definitions for user '${name}'";
       };
 
       # 汎用: ホームディレクトリ直下のファイル配置
       files = mkOption {
         type = types.attrsOf (types.submodule fileOpts);
         default = {};
-        description = "ユーザーホーム直下に配置するファイル群";
+        description = "Files placed directly under the user's home directory";
       };
 
       # 汎用: ~/.config 配下のファイル配置ショートカット
       xdg.configFile = mkOption {
         type = types.attrsOf (types.submodule fileOpts);
         default = {};
-        description = "~/.config 配下に配置するファイル群";
+        description = "Files placed under ~/.config";
       };
     };
 
@@ -220,7 +220,7 @@ in {
     gids = mkOption {
       type = types.attrsOf types.int;
       default = {};
-      description = "システム全体で共有するグループ名と GID の対応表（/etc/group 生成に使用）";
+      description = "System-wide mapping of group names to GIDs (used to generate /etc/group)";
     };
 
     sessionUsers = mkOption {

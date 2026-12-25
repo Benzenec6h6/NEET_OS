@@ -13,7 +13,7 @@ in {
     package = mkOption {
       type = types.package;
       default = pkgs.fwupd;
-      description = "使用する fwupd パッケージ";
+      description = "fwupd package to use";
     };
   };
 

@@ -14,31 +14,31 @@
       text = lib.mkOption {
         type = lib.types.nullOr lib.types.lines;
         default = null;
-        description = "ファイル内容の文字列（指定すると source に自動で設定される）";
+        description = "File content string (automatically sets source when specified)";
       };
       source = lib.mkOption {
         type = lib.types.path;
-        description = "配置するソースファイルのパス（text 指定時は自動設定）";
+        description = "Source file path to deploy (automatically set when text is specified)";
       };
       target = lib.mkOption {
         type = lib.types.str;
         default = name;
-        description = "/etc からの相対配置パス（省略時は属性名を使用）";
+        description = "Deployment path relative to /etc (defaults to attribute name)";
       };
       mode = lib.mkOption {
         type = lib.types.str;
         default = "symlink";
-        description = "配置モード（\"symlink\" でシンボリックリンク、それ以外の権限指定時は実体配置用の .mode / .uid / .gid を生成）";
+        description = "Deployment mode ("symlink" for symlinks; otherwise generates .mode/.uid/.gid for regular files)";
       };
       uid = lib.mkOption {
         type = lib.types.int;
         default = 0;
-        description = "mode が \"symlink\" 以外のときの所有者 UID";
+        description = "Owner UID when mode is not "symlink"";
       };
       gid = lib.mkOption {
         type = lib.types.int;
         default = 0;
-        description = "mode が \"symlink\" 以外のときの所有グループ GID";
+        description = "Owner GID when mode is not "symlink"";
       };
     };
     config.source = lib.mkIf (config.text != null) (pkgs.writeText "etc-${name}" config.text);
@@ -63,7 +63,7 @@ in {
     environment.etc = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule etcOpts);
       default = {};
-      description = "/etc 配下に配置する静的ファイル群";
+      description = "Static files deployed under /etc";
     };
 
     system.etc.package = lib.mkOption {

@@ -7,7 +7,7 @@
 with lib; let
   cfg = config.boot.modprobe;
 
-  # 生成する modprobe 設定ファイルの中身
+  # Contents of the generated modprobe configuration
   modprobeConfigText = ''
     # Generated declaratively by NEET_OS
 
@@ -18,7 +18,7 @@ with lib; let
     ${cfg.extraConfig}
   '';
 
-  # initrd 内に持ち込むための Nix Store ファイル
+  # Nix store file to be copied into the initrd
   modprobeConfigFile = pkgs.writeText "50-neet.conf" modprobeConfigText;
 in {
   options.boot.modprobe = {
@@ -29,7 +29,7 @@ in {
     };
 
     blacklist = mkOption {
-      # リスト [ "nouveau" ] でも 属性セット { nouveau = true; } でも受け付け可能
+      # Accepts either a list [ "nouveau" ] or an attribute set { nouveau = true; }
       type = with types;
         coercedTo (listOf str) (enabledList: genAttrs enabledList (_: true)) (attrsOf bool);
       default = {};
@@ -56,10 +56,10 @@ in {
   };
 
   config = mkIf cfg.enable {
-    # 1. Stage 2 用の /etc/modprobe.d/ を生成
+    # 1. Generate /etc/modprobe.d/ for Stage 2
     environment.etc."modprobe.d/50-neet.conf".text = modprobeConfigText;
 
-    # 2. Stage 1 (initrd) にも同じ設定を注入（nouveau などの初期誤ロードを防止）
+    # 2. Inject the same configuration into Stage 1 (initrd) to prevent early loading of e.g. nouveau
     boot.initrd.extraContents = mkIf cfg.copyToInitrd [
       {
         source = modprobeConfigFile;
@@ -67,8 +67,8 @@ in {
       }
     ];
 
-    # 3. カーネルが uevent 等で動的にモジュールを要求した際のハンドラを登録
-    #    bin_setup.rs により /bin/modprobe が確実に存在するため /bin/modprobe を指定
+    # 3. Set the handler the kernel calls to load modules on demand
+    #    bin_setup.rs guarantees that /bin/modprobe exists
     boot.kernel.sysctl = {
       "kernel.modprobe" = mkDefault "/bin/modprobe";
     };

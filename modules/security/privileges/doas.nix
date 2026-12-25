@@ -12,13 +12,13 @@ in {
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.doas;
-      description = "使用する doas パッケージ";
+      description = "The doas package to use";
     };
 
     wheelPersist = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "wheel グループのパスワード認証を一定時間キャッシュ (persist) するかどうか";
+      description = "Whether to cache (persist) password authentication for the “wheel” group for a certain period of time";
     };
   };
 

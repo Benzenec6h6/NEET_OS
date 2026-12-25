@@ -10,28 +10,28 @@
       mountPoint = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "マウント先。null の場合は subvolume を作るだけでマウントしない";
+        description = "Mount point. If null, the subvolume is created without being mounted.";
       };
       options = mkOption {
         type = types.listOf types.str;
         default = [];
         example = ["compress=zstd" "noatime"];
-        description = "マウントオプション（subvol= は自動で付く）";
+        description = "Mount options (subvol= is added automatically).";
       };
       neededForBoot = mkOption {
         type = types.nullOr types.bool;
         default = null;
-        description = "null の場合は自動判定（/ /nix /nix/store /usr、impermanence 有効時は persistPath、resetOnBoot=true のもの）";
+        description = "Auto-detected if null (/, /nix, /nix/store, /usr, persistPath when impermanence is enabled, and subvolumes with resetOnBoot = true).";
       };
       resetOnBoot = mkOption {
         type = types.bool;
         default = false;
-        description = "起動時に旧 subvolume を old_roots/ へ退避して作り直す（neet-mount が実行）";
+        description = "Move the old subvolume into old_roots/ and recreate it on boot (handled by neet-mount).";
       };
       keepOldRoots = mkOption {
         type = types.ints.unsigned;
         default = 3;
-        description = "resetOnBoot 時に残す旧世代数";
+        description = "Number of old generations to keep when resetOnBoot is enabled.";
       };
     };
   };
@@ -40,65 +40,65 @@
     options = {
       type = mkOption {
         type = types.enum ["vfat" "ext4" "btrfs" "swap" "luks"];
-        description = "ファイルシステムまたはコンテナの種類";
+        description = "Filesystem or container type.";
       };
       label = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "null の場合はパーティション名";
+        description = "Filesystem label. Defaults to the partition name if null.";
       };
       uuid = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "mkfs / luksFormat に渡す UUID";
+        description = "UUID passed to mkfs / luksFormat.";
       };
       mountPoint = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "マウント先（btrfs subvolume や LUKS の場合は null）";
+        description = "Mount point (must be null for btrfs subvolumes or LUKS).";
       };
       options = mkOption {
         type = types.listOf types.str;
         default = ["defaults"];
-        description = "マウントオプション";
+        description = "Mount options.";
       };
       neededForBoot = mkOption {
         type = types.nullOr types.bool;
         default = null;
-        description = "起動時に必要かどうかの明示指定";
+        description = "Explicitly specify whether this mount is needed for boot.";
       };
       extraMkfsArgs = mkOption {
         type = types.listOf types.str;
         default = [];
-        description = "mkfs に追加で渡す引数";
+        description = "Additional arguments passed to mkfs.";
       };
       subvolumes = mkOption {
         type = types.attrsOf (types.submodule subvolumeOpts);
         default = {};
-        description = "btrfs の subvolume";
+        description = "Btrfs subvolumes.";
       };
 
-      # ★ LUKS 専用オプション
+      # LUKS-specific options
       luksName = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "マッパー名 (/dev/mapper/<name>)。null の場合は 'crypt_<partition.name>'";
+        description = "Device-mapper name (/dev/mapper/<name>). Defaults to 'crypt_<partition.name>' if null.";
       };
       keySecret = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "Stage 1 で TPM 解錠に使う neet.secrets の名前（例: 'luks-root-key'）";
+        description = "Name of the neet.secrets entry used for TPM unlocking in Stage 1 (e.g., 'luks-root-key').";
       };
       content = mkOption {
         type = types.nullOr (types.submodule contentOpts);
         default = null;
         visible = "shallow";
-        description = "LUKS 内部のコンテンツ (btrfs, ext4 など)。型は親の content と同じ（ドキュメントでは再帰を省略）";
+        description = "Content inside the LUKS container (e.g., btrfs, ext4). Same type as the parent content (recursion omitted from docs).";
       };
       extraLuksArgs = mkOption {
         type = types.listOf types.str;
         default = [];
-        description = "cryptsetup luksFormat に追加で渡す引数";
+        description = "Additional arguments passed to cryptsetup luksFormat.";
       };
     };
   };
@@ -107,28 +107,28 @@
     options = {
       name = mkOption {
         type = types.str;
-        description = "GPT のパーティション名（ディスク内で一意）";
+        description = "GPT partition name (must be unique within the disk).";
       };
       size = mkOption {
         type = types.str;
         default = "100%";
         example = "512M";
-        description = "K/M/G/T 付きのサイズ、または 100%（残り全部。最後のパーティションのみ）";
+        description = "Partition size with K/M/G/T suffix, or 100% (remaining space; only allowed on the last partition).";
       };
       typeCode = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "sgdisk の typecode。null の場合は content から決定（vfat=ef00, swap=8200, 他=8300）";
+        description = "sgdisk type code. Auto-selected from content if null (vfat=ef00, swap=8200, others=8300).";
       };
       guid = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description = "パーティション GUID（PARTUUID）。null の場合は <disk>/<partition> から決定的に生成";
+        description = "Partition GUID (PARTUUID). Deterministically generated from <disk>/<partition> if null.";
       };
       content = mkOption {
         type = types.nullOr (types.submodule contentOpts);
         default = null;
-        description = "パーティションの中身。null なら未フォーマットのまま";
+        description = "Partition content. Left unformatted if null.";
       };
     };
   };
@@ -139,12 +139,12 @@
         type = types.nullOr types.str;
         default = null;
         example = "/dev/disk/by-id/nvme-XXXX";
-        description = "実機のデバイス（/dev/disk/by-* のみ）。null ならイメージ生成専用、実機では --device で指定";
+        description = "Physical device path (/dev/disk/by-* only). If null, used for image generation only, or passed via --device on bare metal.";
       };
       partitions = mkOption {
         type = types.listOf (types.submodule partitionOpts);
         default = [];
-        description = "GPT 上の並び順そのままのパーティション一覧";
+        description = "List of partitions in GPT order.";
       };
     };
   };
@@ -153,20 +153,20 @@ in {
     devices = mkOption {
       type = types.attrsOf (types.submodule diskOpts);
       default = {};
-      description = "ディスク構成の宣言。ここから disk-plan.json と boot.fileSystems（mkDefault）を導出する";
+      description = "Declarative disk layout. disk-plan.json and boot.fileSystems (via mkDefault) are derived from this.";
     };
     deviceReference = mkOption {
       type = types.enum ["partuuid" "uuid"];
       default = "partuuid";
       description = ''
-        boot.fileSystems.*.device に使う識別子。
-        どちらも /dev/disk/by-* が initrd で作られることが前提（mdevd-disk.sh を確認）。
+        Identifier used for boot.fileSystems.*.device.
+        Both options require /dev/disk/by-* symlinks to be created in the initrd (see mdevd-disk.sh).
       '';
     };
     package = mkOption {
       type = types.package;
       default = (pkgs.callPackage ../../pkgs/inieet {}).neetDisk;
-      description = "neet-disk バイナリを含むパッケージ（pkgs/inieet のビルド成果物）";
+      description = "Package containing the neet-disk binary (build artifact from pkgs/inieet).";
     };
   };
 }

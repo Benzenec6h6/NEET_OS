@@ -10,13 +10,13 @@
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "initrd 内で SquashFS を有効にするかどうか";
+        description = "Whether to enable SquashFS inside initrd";
       };
 
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [];
-        description = "initrd 内に含める SquashFS 関連パッケージ";
+        description = "SquashFS-related packages to include in initrd";
       };
     };
 
@@ -25,13 +25,13 @@
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "システムで SquashFS を有効にするかどうか";
+        description = "Whether to enable SquashFS on the system";
       };
 
       packages = lib.mkOption {
         type = with lib.types; listOf package;
         default = [];
-        description = "システムに含める SquashFS 関連パッケージ";
+        description = "SquashFS-related packages to include on the system";
       };
     };
   };

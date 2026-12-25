@@ -34,7 +34,7 @@ in {
     package = mkOption {
       type = types.package;
       default = pkgs.chrony;
-      description = "使用する chrony パッケージ";
+      description = "chrony package to use";
     };
 
     servers = mkOption {
@@ -42,19 +42,19 @@ in {
       default = [
         "pool.ntp.org"
       ];
-      description = "同期先 NTP サーバーまたはプールの一覧";
+      description = "NTP servers or pools to synchronize with";
     };
 
     extraConfig = mkOption {
       type = types.lines;
       default = "";
-      description = "chrony.conf に追加する任意の設定ディレクティブ";
+      description = "Extra configuration directives appended to chrony.conf";
     };
 
     extraArgs = mkOption {
       type = types.listOf types.str;
       default = [];
-      description = "chronyd に渡す追加のコマンドライン引数";
+      description = "Extra command-line arguments passed to chronyd";
     };
   };
 

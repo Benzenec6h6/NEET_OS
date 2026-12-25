@@ -8,27 +8,27 @@
       path = lib.mkOption {
         type = lib.types.str;
         example = "/sys/fs/cgroup/system/nix-daemon";
-        description = "作成する cgroup v2 ディレクトリの絶対パス";
+        description = "Absolute path of the cgroup v2 directory to create";
       };
       user = lib.mkOption {
         type = lib.types.str;
         default = "root";
-        description = "cgroup ディレクトリの所有者ユーザー（権限委譲先）";
+        description = "Owner user of the cgroup directory (delegation target)";
       };
       group = lib.mkOption {
         type = lib.types.str;
         default = "root";
-        description = "cgroup ディレクトリの所有者グループ（権限委譲先）";
+        description = "Owner group of the cgroup directory (delegation target)";
       };
       subtree_control = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "cgroup.subtree_control に書き込む値（例: \"+cpu +memory +pids\"）。null の場合は変更しない";
+        description = "Value written to cgroup.subtree_control (e.g. "+cpu +memory +pids"); null leaves it unchanged";
       };
       settings = lib.mkOption {
         type = lib.types.attrsOf lib.types.str;
         default = {};
-        description = "cgroup 内の制御ファイル名と書き込む値の属性セット（例: { \"memory.max\" = \"2G\"; }）";
+        description = "Attribute set of control filenames and values inside the cgroup (e.g. { "memory.max" = "2G"; })";
       };
     };
   };

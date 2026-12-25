@@ -29,7 +29,7 @@ with lib; let
 in {
   imports = [./user.nix];
 
-  options.system.s6-rc.services = s6lib.mkServicesOption "s6-rcサービス定義の集合";
+  options.system.s6-rc.services = s6lib.mkServicesOption "Set of s6-rc Service Definitions";
 
   config = mkMerge [
     {

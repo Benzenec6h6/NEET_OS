@@ -31,7 +31,7 @@ in {
     package = mkOption {
       type = types.package;
       default = pkgs.flatpak;
-      description = "使用する flatpak パッケージ";
+      description = "Flatpak package to use";
     };
 
     packages = mkOption {
@@ -42,20 +42,20 @@ in {
         "com.spotify.Client"
         "com.discordapp.Discord"
       ];
-      description = "システムに宣言的に維持する Flatpak アプリの App ID リスト";
+      description = "List of Flatpak application IDs to maintain declaratively on the system";
     };
 
     update = {
       enable = mkOption {
         type = types.bool;
         default = true;
-        description = "fcron によるシステム Flatpak アプリの定期自動更新を有効にするか";
+        description = "Whether to enable periodic automatic updates for system Flatpak apps via fcron";
       };
 
       interval = mkOption {
         type = types.str;
         default = "@daily";
-        description = "更新チェックの間隔 (fcron 形式)";
+        description = "Update check interval (in fcron format)";
       };
     };
   };

@@ -83,12 +83,12 @@ in {
     availableKernelModules = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
-      description = "Stage 1 で利用可能にするモジュール";
+      description = "Kernel modules available in Stage 1";
     };
     prepend = lib.mkOption {
       type = lib.types.listOf lib.types.path;
       default = [];
-      description = "initrd の先頭に連結する非圧縮 cpio イメージのリスト（マイクロコード等）";
+      description = "List of uncompressed cpio images prepended to initrd (e.g. microcode)";
     };
     extraContents = lib.mkOption {
       type = lib.types.listOf lib.types.attrs;
@@ -99,7 +99,7 @@ in {
           target = "/etc/file";
         }
       ];
-      description = "initrd の cpio に追加するファイル群 (source と target のペア)";
+      description = "Files added to the initrd cpio archive (source and target pairs)";
     };
   };
 
