@@ -100,7 +100,7 @@ in {
     # ※ アプリ自体の更新はここが担当し、宣言リストとの整合性は Reconciler が担当
     services.snooze.jobs.flatpak-update = mkIf cfg.update.enable {
       args = cfg.update.args;
-      services.dependencies = [
+      service.dependencies = [
         "dbus"
         "dns-online"
       ];
