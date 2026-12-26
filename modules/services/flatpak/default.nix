@@ -49,13 +49,13 @@ in {
       enable = mkOption {
         type = types.bool;
         default = true;
-        description = "Whether to enable periodic automatic updates for system Flatpak apps via fcron";
+        description = "Whether to enable periodic automatic updates for system Flatpak apps via snooze";
       };
 
-      interval = mkOption {
-        type = types.str;
-        default = "@daily";
-        description = "Update check interval (in fcron format)";
+      args = mkOption {
+        type = types.listOf types.str;
+        default = ["-H0" "-s" "1d"];
+        description = "Schedule arguments passed to snooze (daily at 00:00 with catch-up by default)";
       };
     };
   };
@@ -96,13 +96,17 @@ in {
       export XDG_DATA_DIRS="/var/lib/flatpak/exports/share:$HOME/.local/share/flatpak/exports/share:$XDG_DATA_DIRS"
     '';
 
-    # 定期更新 (fcron)
+    # 定期更新 (snooze)
     # ※ アプリ自体の更新はここが担当し、宣言リストとの整合性は Reconciler が担当
-    services.fcron = mkIf cfg.update.enable {
-      enable = mkDefault true;
-      systab = [
-        "&bootrun ${cfg.update.interval} root ${cfg.package}/bin/flatpak update -y --noninteractive"
+    services.snooze.jobs.flatpak-update = mkIf cfg.update.enable {
+      args = cfg.update.args;
+      services.dependencies = [
+        "dbus"
+        "dns-online"
       ];
+      command = ''
+        exec ${cfg.package}/bin/flatpak update -y --noninteractive
+      '';
     };
 
     # 収束（Reconciliation）エンジン

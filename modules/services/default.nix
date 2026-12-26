@@ -5,6 +5,7 @@
     ./chrony.nix
     ./dbus.nix
     ./seatd.nix
+    ./snooze.nix
     ./device-manager
     ./display-manager
     ./fcron.nix

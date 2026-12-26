@@ -16,13 +16,14 @@ in {
       description = "Package providing the fstrim command";
     };
 
-    interval = mkOption {
-      type = types.str;
-      default = "@weekly";
-      example = "0 3 * * 0";
+    args = mkOption {
+      type = types.listOf types.str;
+      default = ["-w1" "-H0" "-s" "7d"];
+      example = ["-H0" "-s" "1d"];
       description = ''
-        fcron で実行する間隔。
-        fcron の &bootrun を併用するため、電源停止中に実行時刻が過ぎた場合も次回起動時に実行されます。
+        Schedule arguments passed to snooze.
+        Default runs weekly (Monday 00:00) and catches up on next boot if missed.
+        Note: duration suffixes supported by snooze are m, h, d (not w).
       '';
     };
 
@@ -34,15 +35,13 @@ in {
   };
 
   config = mkIf cfg.enable {
-    # 手動実行用にも PATH に util-linux を追加
     environment.systemPackages = [cfg.package];
 
-    # fcron が有効であれば systab にタスクを追加
-    services.fcron = {
-      enable = mkDefault true; # fstrim 有効時は fcron も自動で有効化
-      systab = [
-        "&bootrun ${cfg.interval} root ${cfg.package}/bin/fstrim ${escapeShellArgs cfg.extraArgs}"
-      ];
+    services.snooze.jobs.fstrim = {
+      args = cfg.args;
+      command = ''
+        exec ${cfg.package}/bin/fstrim ${escapeShellArgs cfg.extraArgs}
+      '';
     };
   };
 }

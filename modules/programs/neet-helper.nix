@@ -41,7 +41,42 @@ in {
       description = "Group names that allow system switching via neet-helper";
     };
 
+    autoUpdate = {
+      enable = mkEnableOption "periodic automatic system updates via snooze";
+
+      operation = mkOption {
+        type = types.enum ["switch" "boot"];
+        default = "boot";
+        description = "Whether to apply updates immediately (switch --yes) or on next boot (boot)";
+      };
+
+      args = mkOption {
+        type = types.listOf types.str;
+        default = ["-H4" "-s" "1d"];
+        description = "Schedule arguments passed to snooze (daily at 04:00 with catch-up by default)";
+      };
+    };
+
     gc = {
+      auto = {
+        enable = mkEnableOption "periodic automatic garbage collection via snooze";
+
+        args = mkOption {
+          type = types.listOf types.str;
+          default = ["-w1" "-H3" "-s" "7d"];
+          description = "Schedule arguments passed to snooze (weekly Monday 03:00 with catch-up by default)";
+        };
+
+        generations = mkOption {
+          type = types.nullOr types.str;
+          default =
+            if cfg.gc.keepGenerations != null
+            then "+${toString cfg.gc.keepGenerations}"
+            else null;
+          defaultText = literalExpression ''if config.programs.neet-helper.gc.keepGenerations != null then "+''${toString config.programs.neet-helper.gc.keepGenerations}" else null'';
+          description = "Generation retention argument passed to `neet os gc` (e.g. \"+5\" or \"30d\")";
+        };
+      };
       keepDirenv = mkOption {
         type = types.bool;
         default = true;
@@ -70,6 +105,38 @@ in {
         group = cfg.allowedGroup;
       }
     ];
+
+    services.snooze.jobs =
+      (optionalAttrs cfg.autoUpdate.enable {
+        neet-autoupdate = {
+          args = cfg.autoUpdate.args;
+          service = {
+            onSwitch = "never";
+            dependencies = ["dns-online"];
+          };
+          command = ''
+            export PATH="/run/wrappers/bin:/run/current-system/sw/bin:/run/current-system/bin:/bin:/sbin"
+            export NIX_REMOTE="daemon"
+            export HOME="/root"
+            exec ${wrappedNeet}/bin/neet os ${
+              if cfg.autoUpdate.operation == "switch"
+              then "switch --yes"
+              else "boot"
+            }
+          '';
+        };
+      })
+      // (optionalAttrs cfg.gc.auto.enable {
+        neet-autogc = {
+          args = cfg.gc.auto.args;
+          command = ''
+            export PATH="/run/wrappers/bin:/run/current-system/sw/bin:/run/current-system/bin:/bin:/sbin"
+            export NIX_REMOTE="daemon"
+            export HOME="/root"
+            exec ${wrappedNeet}/bin/neet os gc ${optionalString (cfg.gc.auto.generations != null) (escapeShellArg cfg.gc.auto.generations)}
+          '';
+        };
+      });
 
     system.s6-rc.services.neet-admin-server = {
       type = "longrun";
