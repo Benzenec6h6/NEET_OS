@@ -1,8 +1,8 @@
 use anyhow::{anyhow, Context, Result};
 use nix::unistd::{chown, Gid, Group, Uid, User};
-use std::fs::{self, File, Permissions};
+use std::fs::{self, File, OpenOptions, Permissions};
 use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{fchown, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 
 use crate::manifest::{SecretEntry, SecretsManifest};
@@ -155,13 +155,28 @@ fn decrypt_and_deploy_secret(
 }
 
 fn write_file_with_perms(path: &Path, data: &[u8], uid: Uid, gid: Gid, mode: u32) -> Result<()> {
-    let mut file = File::create(path)
-        .with_context(|| format!("Failed to create secret file: {}", path.display()))?;
-    file.write_all(data)?;
-    file.sync_all()?;
-
-    fs::set_permissions(path, Permissions::from_mode(mode))?;
-    chown(path, Some(uid), Some(gid))?;
+    let tmp = neet_core::atomic::tmp_sibling(path);
+    let _ = fs::remove_file(&tmp);
+    let res = (|| -> Result<()> {
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&tmp)
+            .with_context(|| format!("Failed to create temp secret file: {}", tmp.display()))?;
+        file.write_all(data)?;
+        fchown(&file, Some(uid.as_raw()), Some(gid.as_raw()))?;
+        file.set_permissions(Permissions::from_mode(mode & 0o7777))?;
+        file.sync_all()?;
+        drop(file);
+        fs::rename(&tmp, path)?;
+        Ok(())
+    })();
+    if res.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    res?;
+    neet_core::atomic::sync_parent(path)?;
     Ok(())
 }
 

@@ -4,7 +4,6 @@ mod manifest;
 use std::collections::BTreeSet;
 use std::fs;
 use std::io;
-use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 // neet-core から共通のアトミックシンボリックリンク関数を呼び出す
@@ -14,17 +13,29 @@ const ETC: &str = "/etc";
 const STATIC_LINK: &str = "/etc/static";
 const CLEAN_MANIFEST: &str = "/etc/.clean";
 
+struct SyncState<'a> {
+    previous: &'a BTreeSet<String>,
+    /// 今回の store_etc に宣言されていた全エントリ（消してはいけないもの）
+    declared: BTreeSet<String>,
+    /// 次回の /etc/.clean に記録するもの（copy と direct-symlink）
+    next_manifest: BTreeSet<String>,
+}
+
 pub fn setup_etc(store_etc: &Path, prune: &[PathBuf]) -> io::Result<()> {
     println!("neet-activate: syncing /etc...");
     atomic_symlink(store_etc, Path::new(STATIC_LINK))?;
     clean_dangling_symlinks(Path::new(ETC), Path::new(STATIC_LINK), prune);
 
     let previous = manifest::read_clean_manifest(Path::new(CLEAN_MANIFEST));
-    let mut created: BTreeSet<String> = BTreeSet::new();
+    let mut state = SyncState {
+        previous: &previous,
+        declared: BTreeSet::new(),
+        next_manifest: BTreeSet::new(),
+    };
 
-    sync_dir(store_etc, store_etc, Path::new(STATIC_LINK), &mut created);
+    sync_dir(store_etc, store_etc, Path::new(STATIC_LINK), &mut state);
 
-    for stale in previous.difference(&created) {
+    for stale in previous.difference(&state.declared) {
         let target = Path::new(ETC).join(stale);
         match fs::remove_file(&target) {
             Ok(()) => eprintln!(
@@ -38,13 +49,13 @@ pub fn setup_etc(store_etc: &Path, prune: &[PathBuf]) -> io::Result<()> {
             ),
         }
     }
-    manifest::write_clean_manifest(Path::new(CLEAN_MANIFEST), &created)?;
+    manifest::write_clean_manifest(Path::new(CLEAN_MANIFEST), &state.next_manifest)?;
     Ok(())
 }
 
 // ---- /etc への同期 ----
 
-fn sync_dir(root: &Path, dir: &Path, static_link: &Path, created: &mut BTreeSet<String>) {
+fn sync_dir(root: &Path, dir: &Path, static_link: &Path, state: &mut SyncState<'_>) {
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
         Err(e) => {
@@ -67,17 +78,12 @@ fn sync_dir(root: &Path, dir: &Path, static_link: &Path, created: &mut BTreeSet<
                 continue;
             }
         };
-        sync_entry(root, &entry, static_link, created);
+        sync_entry(root, &entry, static_link, state);
     }
 }
 
 /// 1エントリ分の同期処理。ディレクトリなら再帰、ファイルなら install/relink。
-fn sync_entry(
-    root: &Path,
-    entry: &fs::DirEntry,
-    static_link: &Path,
-    created: &mut BTreeSet<String>,
-) {
+fn sync_entry(root: &Path, entry: &fs::DirEntry, static_link: &Path, state: &mut SyncState<'_>) {
     let path = entry.path();
     let file_name = entry.file_name();
     let file_name = file_name.to_string_lossy();
@@ -103,9 +109,11 @@ fn sync_entry(
     };
 
     if meta.is_dir() {
-        sync_dir(root, &path, static_link, created);
+        sync_dir(root, &path, static_link, state);
         return;
     }
+
+    state.declared.insert(rel.clone());
 
     let target = Path::new(ETC).join(&rel);
     if let Err(e) = ensure_parent_dir(&target) {
@@ -113,14 +121,19 @@ fn sync_entry(
             "neet-activate: warning: cannot create '{}': {e}",
             target.display()
         );
+        if state.previous.contains(&rel) {
+            state.next_manifest.insert(rel);
+        }
         return;
     }
 
     let mode_file = manifest::with_suffix(&path, ".mode");
     if mode_file.exists() {
-        install_managed_file(&path, &target, &mode_file, static_link, &rel, created);
+        install_managed_file(&path, &target, &mode_file, static_link, &rel, state);
     } else if meta.file_type().is_symlink() {
-        relink(&target, &static_link.join(&rel));
+        if !relink(&target, &static_link.join(&rel)) && state.previous.contains(&rel) {
+            state.next_manifest.insert(rel);
+        }
     }
 }
 
@@ -131,7 +144,7 @@ fn install_managed_file(
     mode_file: &Path,
     static_link: &Path,
     rel: &str,
-    created: &mut BTreeSet<String>,
+    state: &mut SyncState<'_>,
 ) {
     let mode_str = match fs::read_to_string(mode_file) {
         Ok(s) => s.trim().to_string(),
@@ -140,23 +153,33 @@ fn install_managed_file(
                 "neet-activate: warning: cannot read '{}': {e}",
                 mode_file.display()
             );
+            if state.previous.contains(rel) {
+                state.next_manifest.insert(rel.to_string());
+            }
             return;
         }
     };
 
     if mode_str == "direct-symlink" {
-        link_direct_symlink(target, static_link, rel);
+        if link_direct_symlink(target, static_link, rel) || state.previous.contains(rel) {
+            state.next_manifest.insert(rel.to_string());
+        }
         return;
     }
 
     match copy::copy_managed_file(src, target, &mode_str) {
         Ok(()) => {
-            created.insert(rel.to_string());
+            state.next_manifest.insert(rel.to_string());
         }
-        Err(e) => eprintln!(
-            "neet-activate: warning: failed to install '{}': {e}",
-            target.display()
-        ),
+        Err(e) => {
+            eprintln!(
+                "neet-activate: warning: failed to install '{}': {e}",
+                target.display()
+            );
+            if state.previous.contains(rel) {
+                state.next_manifest.insert(rel.to_string());
+            }
+        }
     }
 }
 
@@ -171,36 +194,27 @@ fn ensure_parent_dir(target: &Path) -> io::Result<()> {
     }
 }
 
-fn link_direct_symlink(target: &Path, static_link: &Path, rel: &str) {
+fn link_direct_symlink(target: &Path, static_link: &Path, rel: &str) -> bool {
     let static_entry = static_link.join(rel);
     let Ok(src_store) = fs::read_link(&static_entry) else {
-        return;
+        return false;
     };
-
-    let dst_store = fs::read_link(target).ok();
-    if dst_store.as_deref() == Some(src_store.as_path()) {
-        return; // すでに正しいリンク先
-    }
-
-    let _ = fs::remove_file(target);
-    if let Err(e) = symlink(&src_store, target) {
-        eprintln!(
-            "neet-activate: warning: failed direct-symlink '{}': {e}",
-            target.display()
-        );
-    }
+    relink(target, &src_store)
 }
 
-fn relink(link: &Path, target: &Path) {
+fn relink(link: &Path, target: &Path) -> bool {
     if fs::read_link(link).ok().as_deref() == Some(target) {
-        return; // すでに同じリンク先
+        return true; // すでに同じリンク先
     }
-    let _ = fs::remove_file(link);
-    if let Err(e) = symlink(target, link) {
-        eprintln!(
-            "neet-activate: warning: failed to link '{}': {e}",
-            link.display()
-        );
+    match atomic_symlink(target, link) {
+        Ok(()) => true,
+        Err(e) => {
+            eprintln!(
+                "neet-activate: warning: failed to link '{}': {e}",
+                link.display()
+            );
+            false
+        }
     }
 }
 
