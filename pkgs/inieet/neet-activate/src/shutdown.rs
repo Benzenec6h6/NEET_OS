@@ -15,11 +15,11 @@ pub enum Action {
 
 /// 端末が切断されても Broken pipe でパニックを起こさない安全なコンソール出力
 fn log_console(msg: &str) {
-    if let Ok(mut console) = OpenOptions::new().write(true).open("/dev/console") {
+    match OpenOptions::new().write(true).open("/dev/console") { Ok(mut console) => {
         let _ = writeln!(console, "{msg}");
-    } else {
+    } _ => {
         let _ = writeln!(io::stdout(), "{msg}");
-    }
+    }}
 }
 
 pub fn do_shutdown(action: Action) -> io::Result<()> {

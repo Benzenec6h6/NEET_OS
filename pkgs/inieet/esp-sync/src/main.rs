@@ -119,23 +119,23 @@ fn estimate_missing_payload_bytes(
     kernels_dir: &Path,
 ) -> io::Result<u64> {
     let mut total = 0u64;
-    for gen in generations {
-        let Some(spec) = gen.bootspec()? else {
+    for r#gen in generations {
+        let Some(spec) = r#gen.bootspec()? else {
             continue;
         };
         if let Some(ref uki_src) = spec.uki {
-            let dest = efi_linux_dir.join(gen.uki_name());
+            let dest = efi_linux_dir.join(r#gen.uki_name());
             if !dest.exists() {
                 total = total.saturating_add(fs::metadata(uki_src)?.len());
                 total = total.saturating_add(64 * 1024); // 署名 + .hash 用マージン
             }
         } else {
-            let dest_kernel = kernels_dir.join(gen.kernel_name());
+            let dest_kernel = kernels_dir.join(r#gen.kernel_name());
             if !dest_kernel.exists() {
                 total = total.saturating_add(fs::metadata(&spec.kernel)?.len());
             }
             if let Some(ref initrd_src) = spec.initrd {
-                let dest_initrd = kernels_dir.join(gen.initrd_name());
+                let dest_initrd = kernels_dir.join(r#gen.initrd_name());
                 if !dest_initrd.exists() {
                     total = total.saturating_add(fs::metadata(initrd_src)?.len());
                 }
@@ -305,13 +305,13 @@ fn main() -> io::Result<()> {
     )
     .unzip();
 
-    for gen in &generations {
-        let Some(spec) = gen.bootspec()? else {
+    for r#gen in &generations {
+        let Some(spec) = r#gen.bootspec()? else {
             continue;
         };
 
         if let Some(ref uki_src) = spec.uki {
-            let uki_filename = gen.uki_name();
+            let uki_filename = r#gen.uki_name();
             let dest_uki = efi_linux_dir.join(&uki_filename);
             let dest_pcr_sig = efi_linux_dir.join(format!("{}.pcr.json", uki_filename));
 
@@ -335,14 +335,14 @@ fn main() -> io::Result<()> {
             }
         } else {
             // (非 UKI 用の既存フォールバックコード)
-            let vmlinuz_filename = gen.kernel_name();
+            let vmlinuz_filename = r#gen.kernel_name();
             let dest_kernel = kernels_dir.join(&vmlinuz_filename);
             if atomic::atomic_copy_if_changed(Path::new(&spec.kernel), &dest_kernel, 0o755)? {
                 println!("esp-sync: installed {}", dest_kernel.display());
             }
 
             if let Some(ref initrd_src) = spec.initrd {
-                let initrd_filename = gen.initrd_name();
+                let initrd_filename = r#gen.initrd_name();
                 let dest_initrd = kernels_dir.join(&initrd_filename);
                 if atomic::atomic_copy_if_changed(Path::new(initrd_src), &dest_initrd, 0o644)? {
                     println!("esp-sync: installed {}", dest_initrd.display());

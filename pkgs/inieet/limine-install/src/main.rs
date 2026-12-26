@@ -292,44 +292,44 @@ fn generate_limine_conf(
     conf.push_str(&format!("timeout: {}\n\n", timeout));
 
     let mut entry_count = 0usize;
-    for gen in generations {
-        let Some(spec) = gen.bootspec()? else {
+    for r#gen in generations {
+        let Some(spec) = r#gen.bootspec()? else {
             continue;
         };
 
         if spec.uki.is_some() {
-            if !boot_dir.join("EFI/Linux").join(gen.uki_name()).exists() {
+            if !boot_dir.join("EFI/Linux").join(r#gen.uki_name()).exists() {
                 eprintln!(
                     "limine-install: warning: EFI/Linux/{} missing on ESP, skipping generation {}",
-                    gen.uki_name(),
-                    gen.number
+                    r#gen.uki_name(),
+                    r#gen.number
                 );
                 continue;
             }
-        } else if !boot_dir.join("kernels").join(gen.kernel_name()).exists() {
+        } else if !boot_dir.join("kernels").join(r#gen.kernel_name()).exists() {
             eprintln!(
                 "limine-install: warning: kernels/{} missing on ESP, skipping generation {}",
-                gen.kernel_name(),
-                gen.number
+                r#gen.kernel_name(),
+                r#gen.number
             );
             continue;
         }
 
         let is_latest = entry_count == 0;
         let title = if is_latest {
-            format!("/NEET OS (Generation {} - Current)", gen.number)
+            format!("/NEET OS (Generation {} - Current)", r#gen.number)
         } else {
-            format!("/NEET OS (Generation {})", gen.number)
+            format!("/NEET OS (Generation {})", r#gen.number)
         };
         entry_count += 1;
 
         if spec.uki.is_some() {
-            let uki_path = format!("boot():/EFI/Linux/{}", gen.uki_name());
+            let uki_path = format!("boot():/EFI/Linux/{}", r#gen.uki_name());
             conf.push_str(&format!("{title}\n"));
             conf.push_str("    protocol: efi_chainload\n");
             conf.push_str(&format!("    image_path: {uki_path}\n\n"));
         } else {
-            let kernel_path = format!("boot():/kernels/{}", gen.kernel_name());
+            let kernel_path = format!("boot():/kernels/{}", r#gen.kernel_name());
             let cmdline = format!("init={} {}", spec.init, spec.kernel_params.join(" "));
 
             conf.push_str(&format!("{title}\n"));
@@ -337,7 +337,7 @@ fn generate_limine_conf(
             conf.push_str(&format!("    kernel_path: {kernel_path}\n"));
 
             if spec.initrd.is_some() {
-                let initrd_path = format!("boot():/kernels/{}", gen.initrd_name());
+                let initrd_path = format!("boot():/kernels/{}", r#gen.initrd_name());
                 conf.push_str(&format!("    module_path: {initrd_path}\n"));
             }
 

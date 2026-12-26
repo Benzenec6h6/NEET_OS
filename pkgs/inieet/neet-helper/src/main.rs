@@ -135,8 +135,8 @@ fn main() -> anyhow::Result<()> {
                     neet_core::generation::PROFILES,
                 ))?;
                 println!("{}", "=== System Generations ===".bold());
-                for gen in gens {
-                    println!("  Generation {:>3}: {}", gen.number, gen.toplevel.display());
+                for r#gen in gens {
+                    println!("  Generation {:>3}: {}", r#gen.number, r#gen.toplevel.display());
                 }
                 for (num, err) in skipped {
                     eprintln!("  Generation {:>3}: (error: {})", num, err);

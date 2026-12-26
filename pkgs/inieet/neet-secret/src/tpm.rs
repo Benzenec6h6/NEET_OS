@@ -1,14 +1,15 @@
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use base64::Engine;
+use rsa::RsaPublicKey;
 use rsa::pkcs8::DecodePublicKey;
 use rsa::traits::PublicKeyParts;
-use rsa::RsaPublicKey;
 use serde::Deserialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use tss_esapi::{
+    Context as TssContext, TctiNameConf,
     attributes::ObjectAttributesBuilder,
     constants::SessionType,
     handles::{NvIndexHandle, NvIndexTpmHandle, SessionHandle, TpmHandle},
@@ -23,7 +24,6 @@ use tss_esapi::{
         PublicRsaParametersBuilder, RsaExponent, RsaScheme, RsaSignature, Signature,
         SymmetricDefinition,
     },
-    Context as TssContext, TctiNameConf,
 };
 
 pub const DEFAULT_AGE_NV_INDEX: u32 = 0x01500000;
@@ -261,25 +261,30 @@ fn find_pcr_signature(ctx: &mut TssContext) -> Result<(String, String)> {
         let entries = fs::read_dir(dir).context("failed to read EFI/Linux directory")?;
         for entry in entries.filter_map(Result::ok) {
             let path = entry.path();
-            if path
+            let is_pcr_json = path
                 .file_name()
                 .unwrap_or_default()
                 .to_string_lossy()
-                .ends_with(".pcr.json")
+                .ends_with(".pcr.json");
+            if !is_pcr_json {
+                continue;
+            }
+
+            let Ok(content) = fs::read_to_string(&path) else {
+                continue;
+            };
+            let Ok(parsed) = serde_json::from_str::<MeasureOutput>(&content) else {
+                continue;
+            };
+            let Some(list) = parsed.sha256 else {
+                continue;
+            };
+
+            if let Some(item) = list
+                .into_iter()
+                .find(|i| i.pcrs.contains(&11) && i.pol.eq_ignore_ascii_case(&expected_pol_hex))
             {
-                if let Ok(content) = fs::read_to_string(&path) {
-                    if let Ok(parsed) = serde_json::from_str::<MeasureOutput>(&content) {
-                        if let Some(list) = parsed.sha256 {
-                            for item in list {
-                                if item.pcrs.contains(&11)
-                                    && item.pol.eq_ignore_ascii_case(&expected_pol_hex)
-                                {
-                                    return Ok((item.pol, item.sig));
-                                }
-                            }
-                        }
-                    }
-                }
+                return Ok((item.pol, item.sig));
             }
         }
     }

@@ -93,41 +93,41 @@ fn main() -> io::Result<()> {
     // 3. 現在の NVRAM エントリ一覧を取得して不足分を作成
     let existing_entries = uefi::list_boot_entries()?;
 
-    for gen in &generations {
-        let Some(spec) = gen.bootspec()? else {
+    for r#gen in &generations {
+        let Some(spec) = r#gen.bootspec()? else {
             continue;
         };
 
-        let label = gen.label();
+        let label = r#gen.label();
         if existing_entries.contains_key(&label) {
             continue;
         }
 
         if spec.uki.is_some() {
-            let uki_path = opts.boot_dir.join("EFI/Linux").join(gen.uki_name());
+            let uki_path = opts.boot_dir.join("EFI/Linux").join(r#gen.uki_name());
             if !uki_path.exists() {
                 eprintln!(
                     "efistub-sync: warning: {} missing on ESP, skipping NVRAM entry for generation {}",
                     uki_path.display(),
-                    gen.number
+                    r#gen.number
                 );
                 continue;
             }
-            let uefi_loader_path = format!(r"\EFI\Linux\{}", gen.uki_name());
+            let uefi_loader_path = format!(r"\EFI\Linux\{}", r#gen.uki_name());
             println!("efistub-sync: creating NVRAM entry for '{label}' (UKI)...");
             uefi::create_boot_entry(&disk_dev, &part_num, &label, &uefi_loader_path, None)?;
         } else {
-            let kernel_path = opts.boot_dir.join("kernels").join(gen.kernel_name());
+            let kernel_path = opts.boot_dir.join("kernels").join(r#gen.kernel_name());
             if !kernel_path.exists() {
                 eprintln!(
                     "efistub-sync: warning: {} missing on ESP, skipping NVRAM entry for generation {}",
                     kernel_path.display(),
-                    gen.number
+                    r#gen.number
                 );
                 continue;
             }
-            let uefi_loader_path = format!(r"\kernels\{}", gen.kernel_name());
-            let uefi_initrd_path = format!(r"\kernels\{}", gen.initrd_name());
+            let uefi_loader_path = format!(r"\kernels\{}", r#gen.kernel_name());
+            let uefi_initrd_path = format!(r"\kernels\{}", r#gen.initrd_name());
             let cmdline = format!(
                 "initrd={} init={} {}",
                 uefi_initrd_path,
