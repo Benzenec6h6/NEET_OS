@@ -86,6 +86,12 @@ in {
       "kernel.kptr_restrict" = mkDefault 1;
       "vm.max_map_count" = mkDefault 1048576;
       "net.ipv4.ping_group_range" = mkDefault "0 2147483647";
+
+      # リンク・特殊ファイル経由の権限昇格 / 誤操作対策
+      "fs.protected_hardlinks" = mkDefault 1;
+      "fs.protected_symlinks" = mkDefault 1;
+      "fs.protected_fifos" = mkDefault 1;
+      "fs.protected_regular" = mkDefault 1;
     };
   };
 }

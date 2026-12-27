@@ -1,5 +1,6 @@
-use nix::unistd::{chown, Gid, Uid};
+use nix::unistd::{Gid, Uid, chown};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::fs;
 use std::io;
 use std::os::unix::fs::PermissionsExt;
@@ -51,7 +52,9 @@ pub fn setup_wrappers() -> io::Result<()> {
 
     println!("[wrappers] Setting up {} wrapper(s)...", configs.len());
 
+    let mut expected = HashSet::new();
     for config in &configs {
+        expected.insert(config.program.clone());
         let target_path = wrappers_dir.join(&config.program);
         let tmp_path = wrappers_dir.join(format!(".{}.tmp", config.program));
 
@@ -95,6 +98,21 @@ pub fn setup_wrappers() -> io::Result<()> {
 
         // 5. アトミックに入れ替え
         fs::rename(&tmp_path, target_path)?;
+    }
+
+    // /etc/wrappers.json から消えた古いラッパーを削除
+    for entry in fs::read_dir(wrappers_dir)?.flatten() {
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if !expected.contains(name_str.as_ref()) {
+            let path = entry.path();
+            if let Err(e) = fs::remove_file(&path) {
+                eprintln!(
+                    "[wrappers] warning: failed to remove stale wrapper '{}': {e}",
+                    path.display()
+                );
+            }
+        }
     }
 
     Ok(())
