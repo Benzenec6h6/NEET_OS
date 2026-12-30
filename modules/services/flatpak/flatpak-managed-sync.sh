@@ -2,74 +2,47 @@
 set -euo pipefail
 
 SPEC_FILE="/etc/flatpak/manifest.json"
-MANAGED_TRACKER="/var/lib/flatpak/managed-apps.list"
+[ -f "$SPEC_FILE" ] || exit 0
 
-# マニフェストが存在しない場合は何もしない
-if [ ! -f "$SPEC_FILE" ]; then
+if ! desired=$(jq -r '.packages[]?' "$SPEC_FILE" | LC_ALL=C sort -u); then
+  echo "neet-flatpak: warning: failed to parse $SPEC_FILE; skipping reconcile"
   exit 0
 fi
 
-mkdir -p /var/lib/flatpak
-touch "$MANAGED_TRACKER"
-
-# 1. 宣言されたアプリ（Desired）
-DESIRED=$(jq -r '.packages[]?' "$SPEC_FILE" | sort -u)
-
-# 2. 実機にインストール済みのアプリ（Actual）
-ACTUAL=$(flatpak list --system --app --columns=application 2>/dev/null | sort -u || true)
-
-# 3. 過去に Nix で管理したとマークされている一覧
-PREV_MANAGED=$(sort -u "$MANAGED_TRACKER")
-
-# 差分（Delta）の計算
-# A. 新規インストール対象: (Desired にある) - (Actual にある)
-TO_INSTALL=$(comm -23 <(echo "$DESIRED") <(echo "$ACTUAL") | grep -v '^$' || true)
-
-# B. 削除対象: (以前管理していた) - (Desired にある)
-#    ※ PREV_MANAGED にいない「手動インストールアプリ」は絶対に引っかからない
-TO_UNINSTALL=$(comm -23 <(echo "$PREV_MANAGED") <(echo "$DESIRED") | grep -v '^$' || true)
-
-# 差分が一切なければ即座に終了（平常時 0 秒）
-if [ -z "$TO_INSTALL" ] && [ -z "$TO_UNINSTALL" ]; then
+if ! actual=$(flatpak list --system --app --columns=application | LC_ALL=C sort -u); then
+  echo "neet-flatpak: warning: failed to list system flatpaks; skipping reconcile"
   exit 0
 fi
 
-echo "neet-flatpak: reconciling state towards desired specification..."
+mapfile -t remove < <(LC_ALL=C comm -13 <(printf '%s\n' "$desired") <(printf '%s\n' "$actual") | sed '/^$/d')
+mapfile -t add < <(LC_ALL=C comm -23 <(printf '%s\n' "$desired") <(printf '%s\n' "$actual") | sed '/^$/d')
 
-# Flathub リモートの確認
-flatpak remote-add --system --if-not-exists flathub \
-  https://dl.flathub.org/repo/flathub.flatpakrepo || true
+if ((${#remove[@]} == 0 && ${#add[@]} == 0)); then
+  exit 0
+fi
+
+echo "neet-flatpak: reconciling system flatpaks..."
 
 # --- 削除フェーズ ---
-if [ -n "$TO_UNINSTALL" ]; then
-  for app in $TO_UNINSTALL; do
+if ((${#remove[@]})); then
+  for app in "${remove[@]}"; do
     echo "neet-flatpak: [-] pruning $app..."
-    # 削除はローカル操作なのでオフラインでも通る
-    if flatpak uninstall --system -y --noninteractive "$app"; then
-      # 削除成功時のみ管理簿から除去
-      sed -i "/^$app$/d" "$MANAGED_TRACKER"
-    else
+    flatpak uninstall --system -y --noninteractive "$app" ||
       echo "neet-flatpak: warning: failed to uninstall $app"
-    fi
   done
+  flatpak uninstall --system --unused -y --noninteractive ||
+    echo "neet-flatpak: warning: failed to prune unused runtimes"
 fi
 
 # --- インストールフェーズ ---
-if [ -n "$TO_INSTALL" ]; then
-  for app in $TO_INSTALL; do
-    echo "neet-flatpak: [+] ensuring $app..."
-    # ネットワーク等で失敗してもスクリプトを落とさず（set -e をすり抜け）、次回に回す
-    if flatpak install --system -y --noninteractive --or-update flathub "$app"; then
-      # 成功したものだけを管理簿に追加
-      echo "$app" >> "$MANAGED_TRACKER"
-    else
-      echo "neet-flatpak: [!] failed to install $app (network offline?). Will retry on next reconcile cycle."
-    fi
+if ((${#add[@]})); then
+  flatpak remote-add --system --if-not-exists flathub \
+    https://dl.flathub.org/repo/flathub.flatpakrepo || true
+  for app in "${add[@]}"; do
+    echo "neet-flatpak: [+] installing $app..."
+    flatpak install --system -y --noninteractive --or-update flathub "$app" ||
+      echo "neet-flatpak: warning: failed to install $app (offline?). Will retry next cycle."
   done
 fi
 
-# 管理簿をソートして一意にしておく
-sort -u "$MANAGED_TRACKER" -o "$MANAGED_TRACKER"
-
-# ネットワークエラー等があっても exit 0 で抜け、OSのブートや rebuild は絶対に失敗させない
 exit 0

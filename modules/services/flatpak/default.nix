@@ -19,7 +19,6 @@ with lib; let
       pkgs.jq
       pkgs.coreutils
       pkgs.gnused
-      pkgs.gnugrep
     ]}:$PATH"
 
     exec bash ${./flatpak-managed-sync.sh}
