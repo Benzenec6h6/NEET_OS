@@ -69,11 +69,14 @@ enum OsAction {
     List,
     Gc {
         /// 残す世代数、日数、または削除する世代番号 (デフォルト: "+5")
-        #[arg(default_value = "+5")]
-        generations: String,
+        generations: Vec<String>,
 
         /// nix-direnv の開発環境キャッシュを保護する (NEET_KEEP_DIRENV がデフォルト)
-        #[arg(long, default_value_t = default_keep_direnv())]
+        #[arg(
+            long,
+            action = clap::ArgAction::Set,
+            default_value_t = default_keep_direnv()
+        )]
         keep_direnv: bool,
     },
 }
@@ -136,7 +139,11 @@ fn main() -> anyhow::Result<()> {
                 ))?;
                 println!("{}", "=== System Generations ===".bold());
                 for r#gen in gens {
-                    println!("  Generation {:>3}: {}", r#gen.number, r#gen.toplevel.display());
+                    println!(
+                        "  Generation {:>3}: {}",
+                        r#gen.number,
+                        r#gen.toplevel.display()
+                    );
                 }
                 for (num, err) in skipped {
                     eprintln!("  Generation {:>3}: (error: {})", num, err);
@@ -147,6 +154,11 @@ fn main() -> anyhow::Result<()> {
                 generations,
                 keep_direnv,
             } => {
+                let generations = if generations.is_empty() {
+                    "+5".to_string()
+                } else {
+                    generations.join(" ")
+                };
                 privileged::invoke(&PrivOp::Gc {
                     generations,
                     keep_direnv,
