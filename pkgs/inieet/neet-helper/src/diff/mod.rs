@@ -4,6 +4,7 @@ pub mod kernel_modules;
 pub mod mount;
 pub mod packages;
 pub mod s6;
+pub mod secrets;
 pub mod state;
 
 use anyhow::Result;
@@ -47,6 +48,8 @@ pub fn print_full_diff(old_core: Option<&Core>, new_core: &Core) -> Result<()> {
         kernel_modules::diff_kernel_modules(&old.etc(), &new_core.etc())?;
         println!();
         flatpak::diff_flatpak(&old.etc(), &new_core.etc())?;
+        println!();
+        secrets::diff_secrets(&old.etc(), &new_core.etc())?;
         println!();
         s6::diff_system_s6(&old.etc(), &new_core.etc())?;
         s6::render_plan(&s6::plan_system(Some(old), booted.as_ref(), new_core));

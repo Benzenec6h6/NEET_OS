@@ -1,6 +1,6 @@
 use crate::manifest::Core;
-use serde::de::DeserializeOwned;
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io;
@@ -178,6 +178,36 @@ fn frozen_services(svcs: &HashMap<String, S6ServiceMeta>) -> BTreeMap<String, St
         }
     }
     out
+}
+
+/// 追加の restart 候補を、s6 の制約（bundle 除外・current に存在・frozen 除外）に通して振り分ける
+pub fn filter_extra_restarts(
+    cur: &HashMap<String, S6ServiceMeta>,
+    new: &HashMap<String, S6ServiceMeta>,
+    candidates: &BTreeSet<String>,
+) -> (BTreeSet<String>, BTreeMap<String, String>) {
+    let frozen = frozen_services(new);
+    let mut restart = BTreeSet::new();
+    let mut held = BTreeMap::new();
+
+    for name in candidates {
+        let Some(n) = new.get(name) else {
+            continue;
+        };
+        if n.r#type == "bundle" {
+            continue;
+        }
+        if let Some(why) = frozen.get(name) {
+            held.insert(name.clone(), format!("secret changed, but {why}"));
+            continue;
+        }
+        // 旧 live に存在するサービスだけが変換ファイルの対象
+        if cur.get(name).is_some_and(|c| c.r#type != "bundle") {
+            restart.insert(name.clone());
+        }
+    }
+
+    (restart, held)
 }
 
 /// s6-rc-update の変換ファイルの本文。名前は execline のレキサに渡るので厳しく検査する

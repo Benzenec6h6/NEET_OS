@@ -189,6 +189,91 @@ fn write_conv_file(restart: &BTreeSet<String>) -> Result<Option<PathBuf>> {
     Ok(Some(path))
 }
 
+#[derive(Debug, serde::Deserialize)]
+struct SecretsRuntime {
+    binary: String,
+    backend: String,
+    identity_path: String,
+    tpm_pub_key: String,
+    out_dir: String,
+}
+
+impl SecretsRuntime {
+    fn same_config(&self, other: &Self) -> bool {
+        self.backend == other.backend
+            && self.identity_path == other.identity_path
+            && self.tpm_pub_key == other.tpm_pub_key
+            && self.out_dir == other.out_dir
+    }
+}
+
+fn read_secrets_runtime(etc: &Path) -> Result<Option<SecretsRuntime>> {
+    let path = etc.join("secrets-runtime.json");
+    if !path.exists() {
+        return Ok(None);
+    }
+    let data =
+        fs::read_to_string(&path).with_context(|| format!("failed to read {}", path.display()))?;
+    let rt = serde_json::from_str(&data)
+        .with_context(|| format!("failed to parse {}", path.display()))?;
+    Ok(Some(rt))
+}
+
+fn sync_secrets_on_switch(
+    current: Option<&Core>,
+    new: &Core,
+    secret_diff: &crate::diff::secrets::SecretsDiff,
+) -> Result<bool> {
+    let Some(new_rt) = read_secrets_runtime(&new.etc())? else {
+        return Ok(false);
+    };
+    let manifest_path = new.etc().join("secrets-manifest.json");
+    if !manifest_path.exists() {
+        return Ok(false);
+    }
+
+    let old_rt = current
+        .map(|c| read_secrets_runtime(&c.etc()))
+        .transpose()?
+        .flatten();
+    let runtime_changed = old_rt
+        .as_ref()
+        .map_or(true, |old| !old.same_config(&new_rt));
+
+    if secret_diff.is_empty() && !runtime_changed {
+        return Ok(false);
+    }
+
+    let mut cmd = Command::new(&new_rt.binary);
+    cmd.arg("decrypt")
+        .arg("--manifest")
+        .arg(&manifest_path)
+        .arg("--out-dir")
+        .arg(&new_rt.out_dir);
+
+    match new_rt.backend.as_str() {
+        "tpm2" => {
+            cmd.arg("--tpm")
+                .arg("--tpm-pub-key")
+                .arg(&new_rt.tpm_pub_key);
+        }
+        "ssh" => {
+            if !Path::new(&new_rt.identity_path).exists() {
+                bail!(
+                    "SSH host key {} not found; skipping decryption",
+                    new_rt.identity_path
+                );
+            }
+            cmd.arg("--key").arg(&new_rt.identity_path);
+        }
+        other => bail!("unknown secrets backend: {other}"),
+    }
+
+    println!("==> [neet] Re-decrypting updated secrets...");
+    run(cmd)?;
+    Ok(true)
+}
+
 fn execute(op: &PrivOp) -> Result<()> {
     match op {
         PrivOp::Boot { toplevel } => {
@@ -213,7 +298,13 @@ fn execute(op: &PrivOp) -> Result<()> {
                     .any(|c| KERNEL_BOUND_KEYS.contains(&c.key.as_str()));
             let current = manifest::current().ok();
             let booted = manifest::booted().ok();
-            let s6_plan = crate::diff::s6::plan_system(current.as_ref(), booted.as_ref(), &core);
+            let secret_diff = current
+                .as_ref()
+                .map(|c| crate::diff::secrets::compute_diff(&c.etc(), &core.etc()))
+                .transpose()?
+                .unwrap_or_default();
+            let mut s6_plan =
+                crate::diff::s6::plan_system(current.as_ref(), booted.as_ref(), &core);
 
             // 2. プロファイルとブートローダー
             set_profile(&toplevel)?;
@@ -227,6 +318,43 @@ fn execute(op: &PrivOp) -> Result<()> {
                 c.arg("--keep-booted-kernel-bound");
             }
             run(c)?;
+
+            // 3.5. secrets の差分復号（失敗しても switch は止めず held へ回す）
+            match sync_secrets_on_switch(current.as_ref(), &core, &secret_diff) {
+                Ok(true) if !secret_diff.affected_services.is_empty() => {
+                    let cur_svcs = current
+                        .as_ref()
+                        .map(|c| neet_core::s6::read_system_services(&c.etc()).unwrap_or_default())
+                        .unwrap_or_default();
+                    let new_svcs =
+                        neet_core::s6::read_system_services(&core.etc()).unwrap_or_default();
+                    let (extra_restart, extra_held) = neet_core::s6::filter_extra_restarts(
+                        &cur_svcs,
+                        &new_svcs,
+                        &secret_diff.affected_services,
+                    );
+                    s6_plan.restart.extend(extra_restart);
+                    for (n, why) in extra_held {
+                        s6_plan.held.entry(n).or_insert(why);
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    eprintln!("==> [neet] warning: failed to sync secrets: {e}");
+                    for svc in &secret_diff.affected_services {
+                        s6_plan
+                            .held
+                            .entry(svc.clone())
+                            .or_insert_with(|| "secret sync failed; reboot required".to_string());
+                    }
+                    if secret_diff.affected_services.is_empty() && !secret_diff.is_empty() {
+                        s6_plan
+                            .held
+                            .entry("secrets".to_string())
+                            .or_insert_with(|| "secret sync failed; reboot required".to_string());
+                    }
+                }
+            }
 
             // 4. s6-rc-update(neet-activate で /etc が更新された後に走る)
             let live_s6 = Path::new("/run/s6-rc");

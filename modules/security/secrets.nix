@@ -130,6 +130,14 @@ with lib; let
     };
   };
 
+  runtimeJson = pkgs.writeText "secrets-runtime.json" (builtins.toJSON {
+    binary = "${secCfg.package}/bin/neet-secret";
+    backend = secCfg.backend;
+    identity_path = secCfg.identityPath;
+    tpm_pub_key = secCfg.tpmPublicKey;
+    out_dir = "/run/secrets";
+  });
+
   # (inInitrd = true のものは Stage 1 用なので、Stage 2 のマニフェストからは除外しても構いませんが、含んでいても問題ありません)
   manifestJson = pkgs.writeText "secrets-manifest.json" (builtins.toJSON {
     secrets =
@@ -254,6 +262,7 @@ in {
         cfg;
 
       environment.etc."secrets-manifest.json".source = manifestJson;
+      environment.etc."secrets-runtime.json".source = runtimeJson;
 
       system.s6-rc.services.secrets = {
         type = "oneshot";

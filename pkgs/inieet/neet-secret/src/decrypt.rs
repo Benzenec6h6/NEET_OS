@@ -1,8 +1,8 @@
-use anyhow::{anyhow, Context, Result};
-use nix::unistd::{chown, Gid, Group, Uid, User};
+use anyhow::{Context, Result, anyhow};
+use nix::unistd::{Gid, Group, Uid, User, chown};
 use std::fs::{self, File, OpenOptions, Permissions};
 use std::io::{Read, Write};
-use std::os::unix::fs::{fchown, OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt, fchown};
 use std::path::Path;
 
 use crate::manifest::{SecretEntry, SecretsManifest};
@@ -36,14 +36,20 @@ pub fn run_decrypt(
         decrypt_and_deploy_secret(secret, identity, &tmp_dir)?;
     }
 
-    let active_dir = parent.join("secrets-current");
-    if active_dir.exists() {
-        fs::remove_dir_all(&active_dir)?;
-    }
+    let stamp = std::time::UNIX_EPOCH.elapsed()?.as_nanos();
+    let active_dir = parent.join(format!("secrets-{stamp}"));
+    let old_dir = fs::read_link(runtime_dir).ok();
     fs::rename(&tmp_dir, &active_dir)?;
     neet_core::atomic::atomic_symlink(&active_dir, runtime_dir)?;
+    if let Some(old) = old_dir {
+        let _ = fs::remove_dir_all(old);
+    }
 
-    eprintln!("neet-secret: successfully decrypted and installed all secrets.");
+    eprintln!(
+        "neet-secret: successfully decrypted and installed {} secret(s).",
+        manifest.secrets.len()
+    );
+
     Ok(())
 }
 
@@ -91,7 +97,13 @@ pub fn load_ssh_identity(key_path: &Path) -> Result<Box<dyn age::Identity>> {
 
     match identity {
         age::ssh::Identity::Unsupported(k) => Err(anyhow!("Unsupported SSH key type: {:?}", k)),
-        id => Ok(Box::new(id)),
+        id => {
+            eprintln!(
+                "neet-secret: loaded SSH identity from {}",
+                key_path.display()
+            );
+            Ok(Box::new(id))
+        }
     }
 }
 
@@ -150,6 +162,12 @@ fn decrypt_and_deploy_secret(
         let trimmed_content = trim_single_newline(&decrypted_bytes);
         write_file_with_perms(&var_file_path, trimmed_content, uid, gid, secret.mode)?;
     }
+
+    eprintln!(
+        "neet-secret: installed {} -> {}",
+        secret.name,
+        target_file_path.display()
+    );
 
     Ok(())
 }
